@@ -1,163 +1,315 @@
-================================================================
-PROJET DE FOUILLE DE DONNÉES - GROUPE 6
-Prédiction de l'apparition d'une insuffisance cardiaque chronique
-après un infarctus du myocarde
-================================================================
+# Projet de fouille de données - Groupe 6
 
-Master 2 Sciences et ingénierie des données - Aix-Marseille Université
-Année 2026-2027
+## Prédiction de l'apparition d'une insuffisance cardiaque chronique après un infarctus du myocarde
 
-Membres du groupe :
+**Formation :** Master 2 Sciences et ingénierie des données  
+**Université :** Aix-Marseille Université  
+**Année universitaire :** 2026-2027
+
+### Membres du groupe
+
 - JAAFAR Malek
 - ZAYNOUNE Fatima Zahrae
 
+---
 
-----------------------------------------------------------------
-1. OBJECTIF DU PROJET
-----------------------------------------------------------------
+## 1. Objectif du projet
 
-Le projet prédit si un patient hospitalisé pour un infarctus du
-myocarde va développer une insuffisance cardiaque chronique
-(variable ZSN : 0 = non, 1 = oui), à partir des informations
-connues dès son admission.
+Le projet prédit si un patient hospitalisé pour un infarctus du myocarde va développer une insuffisance cardiaque chronique, à partir des informations connues dès son admission.
 
-C'est un problème de classification supervisée binaire. Nous
-comparons trois méthodes de types différents :
-- la régression logistique (méthode linéaire) ;
-- la forêt aléatoire / Random Forest  ;
-- le SVM .
+La variable cible est **ZSN** :
 
-Données : jeu « Myocardial Infarction Complications » du UCI
-Machine Learning Repository (1700 patients, 124 colonnes).
-https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications
+- `0` : absence d'insuffisance cardiaque chronique.
+- `1` : présence d'une insuffisance cardiaque chronique.
 
+Il s'agit d'un problème de **classification supervisée binaire**.
 
-----------------------------------------------------------------
-2. STRUCTURE DU DOSSIER
-----------------------------------------------------------------
+Nous comparons trois méthodes de types différents :
 
-Projet_FODO_Groupe6/
-|
-|-- readme.txt              
-|-- requirements.txt        liste des bibliothèques Python à installer
-|
-|-- data/
-|   |-- raw/
-|   |   |-- MI.data         fichier de données brut (UCI)
-|   |-- variables.csv       noms et types des 124 colonnes (créé par le notebook 00)
-|   |-- processed/          fichiers créés par le notebook 02
-|                           (données d'entraînement et de test, prétraitement)
-|
-|-- notebooks/
-|   |-- 00_noms_variables.ipynb
-|   |-- 01_audit_exploration.ipynb
-|   |-- 02_preparation.ipynb
-|   |-- 03_modelisation.ipynb
-|   |-- 04_evaluation.ipynb
-|
-|-- results/                graphiques produits par les notebooks (.png)
+- La régression logistique (méthode linéaire).
+- La forêt aléatoire (Random Forest).
+- Le SVM (Support Vector Machine).
 
+### Jeu de données
 
-----------------------------------------------------------------
-3. INSTALLATION
-----------------------------------------------------------------
+Nous utilisons le jeu de données [Myocardial Infarction Complications](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications) du UCI Machine Learning Repository.
 
-1. Installer Python .
+| Caractéristique | Valeur |
+|---|---:|
+| Nombre de patients | 1 700 |
+| Nombre de colonnes | 124 |
+| Variable cible | ZSN |
+| Patients sans complication ZSN | 1 306 |
+| Patients avec complication ZSN | 394 |
 
-2. Ouvrir un terminal dans le dossier du projet, puis installer
-   les bibliothèques :
+---
 
-       pip install -r requirements.txt
+## 2. Structure du projet
 
-   Bibliothèques utilisées : pandas, numpy, scikit-learn,
-   matplotlib, joblib, ucimlrepo, jupyter.
+```text
+Myocarde_PD/
+│
+├── README.md
+├── requirements.txt
+├── .gitignore
+│
+├── data/
+│   ├── MI.data
+│   ├── variables.csv
+│   └── processed/
+│
+├── notebooks/
+│   ├── 00_noms_variables.ipynb
+│   ├── 01_audit_exploration.ipynb
+│   ├── 02_preparation.ipynb
+│   ├── 03_modelisation.ipynb
+│   └── 04_evaluation.ipynb
+│
+└── results/
+```
 
-3. Vérifier que le fichier MI.data se trouve bien dans data/raw/.
+| Fichier ou dossier | Description |
+|---|---|
+| `README.md` | Documentation du projet |
+| `requirements.txt` | Liste des bibliothèques Python nécessaires |
+| `.gitignore` | Fichiers et dossiers exclus du suivi Git |
+| `data/MI.data` | Jeu de données brut provenant de UCI |
+| `data/variables.csv` | Noms et types des 124 variables |
+| `data/processed/` | Données préparées, prétraitement et modèles générés |
+| `notebooks/` | Notebooks d'analyse, de préparation et de modélisation |
+| `results/` | Graphiques produits par les notebooks |
 
+Les fichiers générés dans `data/processed/` ne sont pas versionnés sur GitHub.
 
-----------------------------------------------------------------
-4. EXÉCUTION
-----------------------------------------------------------------
+---
 
-Les notebooks doivent être exécutés DANS L'ORDRE (00, 01, 02, 03,
-puis 04), car chacun utilise des fichiers créés par le précédent.
-Chaque notebook se lance depuis le dossier notebooks/.
+## 3. Installation
 
-Le notebook 00 a besoin d'une connexion internet (il récupère les
-noms des colonnes sur le site UCI avec ucimlrepo).
+### Prérequis
 
+- Python
+- Git
+- Jupyter Notebook ou Visual Studio Code
 
-----------------------------------------------------------------
-5. CE QUE FAIT CHAQUE NOTEBOOK
-----------------------------------------------------------------
+### Cloner le projet
 
-00_noms_variables
-    Le fichier MI.data ne contient pas de noms de colonnes.
-    Ce notebook récupère les noms et les types des 124 variables
-    sur le site UCI et les enregistre dans data/variables.csv.
+```bash
+git clone https://github.com/MalekJaafar/Myocarde_PD.git
+cd Myocarde_PD
+```
 
-01_audit_exploration
-    Chargement des données et vérification de leur structure :
-    taille, types, valeurs manquantes (15974 au total), doublons.
-    Répartition de la variable cible ZSN (76,8 % / 23,2 %),
-    analyse de l'âge, du ROE, des pressions égales à zéro,
-    lien entre ZSN_A et ZSN, corrélations et ACP.
-    Aucune donnée n'est modifiée dans ce notebook.
+### Installer les dépendances
 
-02_preparation
-    - Choix des variables : on retire l'identifiant, les 12
-      complications et les 9 variables mesurées après
-      l'admission. Il reste 102 variables.
-    - Séparation stratifiée train (80 %, 1360 patients) /
-      test (20 %, 340 patients), AVANT tout calcul.
-    - Suppression des 2 variables avec plus de 90 % de valeurs
-      manquantes (KFK_BLOOD, IBS_NASL). Il reste 100 variables.
-    - Construction du prétraitement (ColumnTransformer) :
-      médiane + standardisation pour les 11 variables numériques,
-      valeur la plus fréquente pour les binaires et ordinales,
-      valeur la plus fréquente + one-hot pour les 7 nominales.
-      Résultat : 128 colonnes.
-    Le prétraitement est enregistré mais pas appliqué : il est
-    réappris dans chaque pli de validation croisée pour éviter
-    la fuite de données.
+```bash
+pip install -r requirements.txt
+```
 
-03_modelisation
-    - Validation croisée stratifiée à 5 plis des trois modèles.
-    - Pondération des classes (class_weight="balanced").
-    - Réglage des hyperparamètres avec GridSearchCV (critère F1).
-    - Validation croisée imbriquée (5 plis externes, 5 internes).
-    - Temps d'entraînement et de prédiction, avec les
-      spécifications de la machine, taille des modèles en
-      mémoire et complexité théorique.
-    - Enregistrement des modèles optimisés.
+Les principales bibliothèques utilisées sont :
 
-04_evaluation
-    Évaluation finale, une seule fois, sur les 340 patients du
-    test : matrice de confusion, précision, rappel, F1-score,
-    accuracy, courbe précision-rappel, comparaison avec des
-    modèles naïfs, effet du seuil de décision, importance des
-    variables et analyse des malades manqués.
+- pandas
+- numpy
+- scikit-learn
+- matplotlib
+- joblib
+- ucimlrepo
+- jupyter
 
+Vérifier que le fichier `MI.data` se trouve bien dans le dossier `data/`.
 
-----------------------------------------------------------------
-6. PRINCIPAUX RÉSULTATS
-----------------------------------------------------------------
+---
 
-Modèle retenu : régression logistique (C = 0,1, classes équilibrées).
+## 4. Exécution du projet
 
-Validation croisée imbriquée (F1 moyen) :
-    Régression logistique : 0,469
-    SVM                   : 0,459
-    Random Forest         : 0,452
+Les notebooks doivent être exécutés dans l'ordre suivant, car chacun utilise des fichiers créés par le précédent.
 
-Test final (régression logistique) :
-    Précision 0,384 - Rappel 0,544 - F1 0,450 - Accuracy 0,691
-    43 malades détectés sur 79, 36 manqués, 69 fausses alertes.
+| Ordre | Notebook |
+|---:|---|
+| 1 | `00_noms_variables.ipynb` |
+| 2 | `01_audit_exploration.ipynb` |
+| 3 | `02_preparation.ipynb` |
+| 4 | `03_modelisation.ipynb` |
+| 5 | `04_evaluation.ipynb` |
 
-L'analyse détaillée des résultats se trouve dans le rapport.
+Chaque notebook se lance depuis le dossier `notebooks/`.
 
-Source des données :
-Myocardial Infarction Complications - UCI Machine Learning Repository
-https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications
-Licence : CC BY 4.0
-https://creativecommons.org/licenses/by/4.0/
+Pour démarrer Jupyter Notebook :
+
+```bash
+cd notebooks
+jupyter notebook
+```
+
+> Le notebook `00_noms_variables.ipynb` nécessite une connexion Internet, car il récupère les noms des colonnes sur le site UCI avec la bibliothèque `ucimlrepo`.
+
+---
+
+## 5. Description des notebooks
+
+### 5.1. Récupération des noms des variables
+
+**Notebook :** `00_noms_variables.ipynb`
+
+Le fichier `MI.data` ne contient pas de noms de colonnes.
+
+Ce notebook récupère les noms et les types des 124 variables sur le site UCI et les enregistre dans `data/variables.csv`.
+
+### 5.2. Audit et exploration des données
+
+**Notebook :** `01_audit_exploration.ipynb`
+
+Ce notebook réalise les opérations suivantes :
+
+- Chargement des données.
+- Vérification de la taille et de la structure du jeu de données.
+- Identification des types de variables.
+- Analyse des valeurs manquantes (15 974 au total).
+- Recherche des doublons.
+- Analyse de la répartition de la variable cible ZSN (76,8 % / 23,2 %).
+- Analyse de l'âge et du ROE.
+- Analyse des pressions artérielles égales à zéro.
+- Étude du lien entre ZSN_A et ZSN.
+- Analyse des corrélations.
+- Analyse en composantes principales (ACP).
+
+**Aucune donnée n'est modifiée dans ce notebook.**
+
+### 5.3. Préparation des données
+
+**Notebook :** `02_preparation.ipynb`
+
+#### Sélection des variables
+
+Suppression des variables suivantes :
+
+- L'identifiant du patient.
+- Les 12 variables de complications.
+- Les 9 variables mesurées après l'admission.
+
+Il reste 102 variables explicatives.
+
+#### Séparation des données
+
+La séparation stratifiée est réalisée avant tout calcul lié au prétraitement.
+
+| Ensemble | Proportion | Nombre de patients |
+|---|---:|---:|
+| Entraînement | 80 % | 1 360 |
+| Test | 20 % | 340 |
+| Total | 100 % | 1 700 |
+
+#### Traitement des valeurs manquantes
+
+Suppression des deux variables présentant plus de 90 % de valeurs manquantes :
+
+- `KFK_BLOOD`
+- `IBS_NASL`
+
+Il reste 100 variables explicatives.
+
+#### Construction du prétraitement
+
+Le prétraitement est construit à l'aide de `ColumnTransformer`.
+
+| Type de variable | Traitement |
+|---|---|
+| Numérique (11 variables) | Imputation par la médiane et standardisation |
+| Binaire | Imputation par la valeur la plus fréquente |
+| Ordinale | Imputation par la valeur la plus fréquente |
+| Nominale (7 variables) | Imputation par la valeur la plus fréquente et encodage One-Hot |
+
+Après transformation, les données comportent 128 colonnes.
+
+Le prétraitement est enregistré mais n'est pas appliqué directement. Il est réappris dans chaque pli de validation croisée afin d'éviter les fuites de données.
+
+### 5.4. Modélisation
+
+**Notebook :** `03_modelisation.ipynb`
+
+Ce notebook compare les trois modèles de classification à travers les étapes suivantes :
+
+- Validation croisée stratifiée à 5 plis.
+- Pondération des classes avec `class_weight="balanced"`.
+- Optimisation des hyperparamètres avec `GridSearchCV`, selon le F1-score.
+- Validation croisée imbriquée (5 plis externes et 5 plis internes).
+- Mesure des temps d'entraînement et de prédiction.
+- Présentation des caractéristiques de la machine utilisée.
+- Analyse de la taille des modèles en mémoire.
+- Analyse de la complexité théorique.
+- Enregistrement des modèles optimisés.
+
+### 5.5. Évaluation finale
+
+**Notebook :** `04_evaluation.ipynb`
+
+L'évaluation finale est réalisée une seule fois sur les 340 patients de l'ensemble de test.
+
+Les analyses réalisées sont :
+
+- Matrice de confusion.
+- Précision, rappel, F1-score et exactitude (accuracy).
+- Courbe précision-rappel.
+- Comparaison avec des modèles naïfs.
+- Étude de l'effet du seuil de décision.
+- Analyse de l'importance des variables.
+- Analyse des patients malades non détectés.
+
+---
+
+## 6. Principaux résultats
+
+### 6.1. Validation croisée imbriquée
+
+| Modèle | F1-score moyen |
+|---|---:|
+| **Régression logistique** | **0,469** |
+| SVM | 0,459 |
+| Random Forest | 0,452 |
+
+Le modèle retenu est la **régression logistique**, avec les paramètres suivants :
+
+- `C = 0.1`
+- `class_weight = "balanced"`
+
+### 6.2. Résultats sur l'ensemble de test
+
+| Métrique | Valeur |
+|---|---:|
+| Précision | 0,384 |
+| Rappel | 0,544 |
+| F1-score | 0,450 |
+| Exactitude (accuracy) | 0,691 |
+
+### 6.3. Matrice de confusion
+
+| | Prédit non malade | Prédit malade |
+|---|---:|---:|
+| Patient non malade | 192 | 69 |
+| Patient malade | 36 | 43 |
+
+Le modèle permet de détecter 43 patients malades sur 79.
+
+Cependant, 36 patients malades ne sont pas détectés et 69 patients non malades sont identifiés à tort comme malades.
+
+![Matrice de confusion finale](results/matrice_confusion_finale.png)
+
+### 6.4. Comparaison des modèles optimisés
+
+![Comparaison des modèles optimisés](results/comparaison_modeles_optimises.png)
+
+L'analyse détaillée des résultats se trouve dans le rapport du projet.
+
+---
+
+## 7. Source des données et licence
+
+**Jeu de données :** Myocardial Infarction Complications
+
+**Source :** UCI Machine Learning Repository
+
+**Lien :** [Accéder au jeu de données](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications)
+
+**Licence des données :** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+
+---
+
+*Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
