@@ -1,0 +1,45 @@
+"""Tests des schémas de validation."""
+
+import pandas as pd
+import pandera.errors
+import pytest
+
+from cardiac_pipeline.validate import validate_main_table, validate_raw
+
+
+def petit_tableau_brut() -> pd.DataFrame:
+    """Trois patients corrects, avec les colonnes vérifiées par le schéma brut."""
+    return pd.DataFrame(
+        {
+            "ID": [1, 2, 3],
+            "AGE": [77.0, 55.0, None],
+            "SEX": [1, 0, 1],
+            "S_AD_ORIT": [180.0, 120.0, None],
+            "D_AD_ORIT": [100.0, 90.0, None],
+            "ZSN": [0, 1, 0],
+        }
+    )
+
+
+def test_validate_raw_accepts_correct_data():
+    validate_raw(petit_tableau_brut())
+
+
+def test_validate_raw_refuses_question_marks():
+    # Le problème du projet : "?" lu comme du texte au lieu d'une case vide
+    tableau = petit_tableau_brut()
+    tableau["AGE"] = ["77", "55", "?"]
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_raw(tableau)
+
+
+def test_validate_main_table_refuses_post_admission_variable():
+    tableau = pd.DataFrame({"AGE": [60.0, 70.0], "R_AB_1_n": [0, 1], "ZSN": [0, 1]})
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_main_table(tableau)
+
+
+def test_validate_main_table_refuses_missing_target():
+    tableau = pd.DataFrame({"AGE": [60.0, 70.0], "ZSN": [0, None]})
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_main_table(tableau)

@@ -14,9 +14,7 @@ def build_main_table(df: pd.DataFrame) -> pd.DataFrame:
 
     # Sélection des variables explicatives sans l'identifiant
     positions_gardees = [
-        position
-        for position in range(1, 112)
-        if position not in positions_exclues
+        position for position in range(1, 112) if position not in positions_exclues
     ]
 
     # Construction de la table principale
