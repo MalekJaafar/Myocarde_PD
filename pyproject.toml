@@ -1,0 +1,42 @@
+[project]
+name = "cardiac-pipeline"
+version = "0.1.0"
+description = "Pipeline de données pour la prédiction de l'insuffisance cardiaque chronique après un infarctus du myocarde"
+readme = "README.md"
+authors = [
+    { name = "Malek JAAFAR" },
+    { name = "Fatima Zahrae ZAYNOUNE" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "joblib>=1.6.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pandera>=0.36.0",
+    "psutil>=7.2.2",
+    "pyarrow>=26.0.1",
+    "scikit-learn>=1.10.0",
+    "ucimlrepo>=0.0.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

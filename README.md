@@ -50,7 +50,6 @@ Nous utilisons le jeu de données [Myocardial Infarction Complications](https://
 Myocarde_PD/
 │
 ├── README.md
-├── requirements.txt
 ├── .gitignore
 │
 ├── data/
@@ -87,9 +86,10 @@ Les fichiers générés dans `data/processed/` ne sont pas versionnés sur GitHu
 
 ### Prérequis
 
-- Python
+- Python 3.12
 - Git
-- Jupyter Notebook ou Visual Studio Code
+- uv
+- Visual Studio Code ou Jupyter Notebook
 
 ### Cloner le projet
 
@@ -101,23 +101,24 @@ cd Myocarde_PD
 ### Installer les dépendances
 
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
-Les principales bibliothèques utilisées sont :
+Les dépendances sont définies dans `pyproject.toml` et leurs versions
+sont verrouillées dans `uv.lock` afin de garantir la reproductibilité
+de l'environnement.
 
-- pandas
-- numpy
-- scikit-learn
-- matplotlib
-- joblib
-- ucimlrepo
-- jupyter
+### Vérifier la qualité du code
 
-Vérifier que le fichier `MI.data` se trouve bien dans le dossier `data/`.
+```bash
+uv run ruff check src
+```
 
----
+### Vérifier la version de Python
 
+```bash
+uv run python --version
+```
 ## 4. Exécution du projet
 
 Les notebooks doivent être exécutés dans l'ordre suivant, car chacun utilise des fichiers créés par le précédent.
