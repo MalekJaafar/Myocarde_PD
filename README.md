@@ -313,4 +313,34 @@ L'analyse détaillée des résultats se trouve dans le rapport du projet.
 
 ---
 
+## Exécution du pipeline de données
+
+Pour construire automatiquement la table principale, exécuter
+la commande suivante depuis la racine du projet :
+
+```bash
+uv run python -m cardiac_pipeline.pipeline
+```
+
+Le pipeline réalise les opérations suivantes :
+
+1. Chargement des données brutes et des noms des variables.
+2. Identification des valeurs manquantes.
+3. Sélection des variables disponibles à l'admission.
+4. Suppression de l'identifiant et des variables exclues.
+5. Conservation de la variable cible ZSN.
+6. Enregistrement de la table principale au format Parquet.
+
+### Table principale générée
+
+- Fichier : `data/processed/patients.parquet`
+- Nombre de patients : 1 700
+- Nombre de variables explicatives : 102
+- Variable cible : ZSN
+- Nombre total de colonnes : 103
+
+Les valeurs manquantes sont conservées à cette étape afin
+d'éviter les fuites de données lors du prétraitement.
+---
+
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
