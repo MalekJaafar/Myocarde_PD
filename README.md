@@ -1,4 +1,6 @@
 # Projet de fouille de données - Groupe 6
+![tests](https://github.com/MalekJaafar/Myocarde_PD/actions/workflows/tests.yml/badge.svg)
+
 
 ## Prédiction de l'apparition d'une insuffisance cardiaque chronique après un infarctus du myocarde
 
