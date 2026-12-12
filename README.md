@@ -345,4 +345,27 @@ Les valeurs manquantes sont conservées à cette étape afin
 d'éviter les fuites de données lors du prétraitement.
 ---
 
+## Configuration du projet
+
+Les paramètres du projet sont externalisés dans le dossier
+`config/`, indépendamment du code métier.
+
+Le fichier `config/paths.toml` centralise les chemins des
+données sources et des fichiers générés.
+
+Le module `src/cardiac_pipeline/config.py` charge les fichiers
+TOML sous forme de dictionnaires Python et résout les chemins
+relativement à la racine du projet.
+
+### Tests de configuration
+
+```bash
+uv run pytest tests/test_config.py -v
+```
+
+Les six tests vérifient le chargement de la configuration,
+les clés obligatoires, la résolution des chemins,
+l'existence des fichiers sources et la gestion des fichiers
+de configuration inexistants.
+
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*

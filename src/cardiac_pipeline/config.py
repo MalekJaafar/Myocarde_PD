@@ -1,17 +1,26 @@
-"""Configuration des chemins utilisés par le pipeline."""
+"""Chargement des configurations du projet."""
 
+import tomllib
 from pathlib import Path
 
-# Racine du projet
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_DIR = PROJECT_ROOT / "config"
 
-# Dossiers de données
-DATA_DIR = PROJECT_ROOT / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
 
-# Fichiers sources
-RAW_DATA_PATH = DATA_DIR / "MI.data"
-VARIABLES_PATH = DATA_DIR / "variables.csv"
+def load_config(filename: str) -> dict:
+    """Charge un fichier TOML sous forme de dictionnaire."""
+    config_path = CONFIG_DIR / filename
 
-# Table principale générée par le pipeline
-OUTPUT_PATH = PROCESSED_DIR / "patients.parquet"
+    with config_path.open("rb") as file:
+        return tomllib.load(file)
+
+
+# Chargement de la configuration des chemins
+PATHS = load_config("paths.toml")["paths"]
+
+# Résolution des chemins relatifs
+DATA_DIR = PROJECT_ROOT / PATHS["data_dir"]
+PROCESSED_DIR = PROJECT_ROOT / PATHS["processed_dir"]
+RAW_DATA_PATH = PROJECT_ROOT / PATHS["raw_data"]
+VARIABLES_PATH = PROJECT_ROOT / PATHS["variables"]
+OUTPUT_PATH = PROJECT_ROOT / PATHS["output"]

@@ -1,0 +1,8 @@
+# Configuration des chemins du projet.
+
+[paths]
+data_dir = "data"
+processed_dir = "data/processed"
+raw_data = "data/MI.data"
+variables = "data/variables.csv"
+output = "data/processed/patients.parquet"
