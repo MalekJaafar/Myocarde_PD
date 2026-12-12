@@ -357,6 +357,14 @@ Le module `src/cardiac_pipeline/config.py` charge les fichiers
 TOML sous forme de dictionnaires Python et résout les chemins
 relativement à la racine du projet.
 
+Le fichier config/data.toml centralise les paramètres de lecture des données brutes 
+
+Le module ingest.py utilise ces paramètres sous forme de dictionnaire, chargé par la fonction load_config().
+
+Cette externalisation permet de modifier les paramètres d'ingestion sans intervenir directement dans le code Python.
+
+Des tests automatisés vérifient la présence, les types et la conformité des paramètres de configuration.
+
 ### Tests de configuration
 
 ```bash

@@ -1,0 +1,6 @@
+[ingestion]
+variable_name_column = "nom"
+has_header = false
+missing_values = ["?"]
+separator = ","
+encoding = "utf-8"

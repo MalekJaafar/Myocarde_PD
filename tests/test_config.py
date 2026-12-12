@@ -59,3 +59,40 @@ def test_missing_config():
     """Vérifie qu'une configuration inexistante déclenche une erreur."""
     with pytest.raises(FileNotFoundError):
         load_config("inexistant.toml")
+
+
+def test_ingestion_config():
+    """Vérifie les clés obligatoires de la configuration."""
+    ingestion = load_config("data.toml")["ingestion"]
+
+    required_keys = {
+        "variable_name_column",
+        "has_header",
+        "missing_values",
+        "separator",
+        "encoding",
+    }
+
+    assert required_keys.issubset(ingestion)
+
+
+def test_ingestion_config_types():
+    """Vérifie les types des paramètres."""
+    ingestion = load_config("data.toml")["ingestion"]
+
+    assert isinstance(ingestion["variable_name_column"], str)
+    assert isinstance(ingestion["has_header"], bool)
+    assert isinstance(ingestion["missing_values"], list)
+    assert isinstance(ingestion["separator"], str)
+    assert isinstance(ingestion["encoding"], str)
+
+
+def test_ingestion_config_values():
+    """Vérifie la conformité avec les données sources."""
+    ingestion = load_config("data.toml")["ingestion"]
+
+    assert ingestion["variable_name_column"] == "nom"
+    assert ingestion["has_header"] is False
+    assert "?" in ingestion["missing_values"]
+    assert ingestion["separator"] == ","
+    assert ingestion["encoding"] == "utf-8"
