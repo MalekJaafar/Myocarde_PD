@@ -376,4 +376,21 @@ les clés obligatoires, la résolution des chemins,
 l'existence des fichiers sources et la gestion des fichiers
 de configuration inexistants.
 
+## Configuration de la sélection des variables
+Le module transform.py sélectionne désormais les variables par leur nom plutôt que par leur position dans les données sources.
+
+Cette approche permet de garantir une sélection indépendante de l'ordre des colonnes et de limiter les risques de fuite de données.
+
+Les tests automatisés vérifient :
+
+La présence des paramètres obligatoires.
+
+Le nombre de variables dans chaque catégorie.
+
+L'absence de doublons et de variables exclues parmi les variables explicatives.
+
+L'indépendance vis-à-vis de l'ordre des colonnes sources.
+
+L'équivalence avec la méthode de sélection initiale.
+
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
