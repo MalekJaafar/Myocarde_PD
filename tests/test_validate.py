@@ -43,3 +43,49 @@ def test_validate_main_table_refuses_missing_target():
     tableau = pd.DataFrame({"AGE": [60.0, 70.0], "ZSN": [0, None]})
     with pytest.raises(pandera.errors.SchemaErrors):
         validate_main_table(tableau)
+
+
+@pytest.mark.parametrize(
+    "column, value",
+    [
+        ("AGE", 17.0),
+        ("AGE", 111.0),
+        ("S_AD_ORIT", -1.0),
+        ("S_AD_ORIT", 301.0),
+        ("D_AD_ORIT", -1.0),
+        ("D_AD_ORIT", 301.0),
+        ("SEX", 2),
+        ("ZSN", 2),
+    ],
+)
+def test_validate_raw_refuses_invalid_values(column, value):
+    """Vérifie le rejet des valeurs non conformes aux contraintes."""
+    tableau = petit_tableau_brut()
+    tableau.loc[0, column] = value
+
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_raw(tableau)
+
+
+def test_validate_raw_refuses_duplicate_identifier():
+    """Vérifie le rejet des identifiants en double."""
+    tableau = petit_tableau_brut()
+    tableau["ID"] = [1, 1, 3]
+
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_raw(tableau)
+
+
+def test_validate_main_table_refuses_invalid_target():
+    """Vérifie le rejet des valeurs non autorisées pour la cible."""
+    tableau = pd.DataFrame({"AGE": [60.0, 70.0], "ZSN": [0, 2]})
+
+    with pytest.raises(pandera.errors.SchemaErrors):
+        validate_main_table(tableau)
+
+
+def test_validate_main_table_accepts_correct_data():
+    """Vérifie l'acceptation d'une table principale valide."""
+    tableau = pd.DataFrame({"AGE": [60.0, 70.0], "ZSN": [0, 1]})
+
+    validate_main_table(tableau)

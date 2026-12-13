@@ -151,3 +151,52 @@ def test_selection_no_excluded_variables():
     )
 
     assert features.isdisjoint(excluded)
+
+
+def test_validation_config():
+    """Vérifie la présence des sections obligatoires."""
+    validation = load_config("validation.toml")
+
+    required_sections = {
+        "identifier",
+        "age",
+        "sex",
+        "blood_pressure",
+        "target",
+        "schema",
+    }
+
+    assert required_sections.issubset(validation)
+
+
+def test_validation_numeric_bounds():
+    """Vérifie les bornes numériques des variables médicales."""
+    validation = load_config("validation.toml")
+
+    assert validation["age"]["min"] == 18
+    assert validation["age"]["max"] == 110
+
+    assert validation["blood_pressure"]["min"] == 0
+    assert validation["blood_pressure"]["max"] == 300
+
+
+def test_validation_allowed_values():
+    """Vérifie les valeurs autorisées des variables binaires."""
+    validation = load_config("validation.toml")
+
+    assert validation["sex"]["allowed_values"] == [0, 1]
+    assert validation["target"]["allowed_values"] == [0, 1]
+
+
+def test_validation_schema_parameters():
+    """Vérifie les paramètres de validation des schémas."""
+    validation = load_config("validation.toml")
+
+    assert validation["identifier"]["unique"] is True
+    assert validation["identifier"]["nullable"] is False
+    assert validation["age"]["nullable"] is True
+    assert validation["sex"]["nullable"] is False
+    assert validation["blood_pressure"]["nullable"] is True
+    assert validation["target"]["nullable"] is False
+    assert validation["schema"]["strict"] is False
+    assert validation["schema"]["lazy"] is True

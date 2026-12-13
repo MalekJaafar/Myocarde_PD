@@ -393,4 +393,11 @@ L'indépendance vis-à-vis de l'ordre des colonnes sources.
 
 L'équivalence avec la méthode de sélection initiale.
 
+## Configuration des contraintes de validation
+Le module validate.py charge ces contraintes sous forme de dictionnaire et réutilise les paramètres de sélection définis dans config/data.toml, afin d'éviter la duplication des règles métier.
+
+Les tests automatisés vérifient la conformité des paramètres, le rejet des valeurs invalides, l'unicité des identifiants et l'acceptation des données conformes.
+
+Les contraintes de validation initiales sont conservées.
+
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*

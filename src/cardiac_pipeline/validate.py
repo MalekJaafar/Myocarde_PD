@@ -1,35 +1,75 @@
-"""Vérifier les données avant de s'en servir et avant de les enregistrer."""
+"""Vérification des données avant leur utilisation et leur enregistrement."""
 
 import pandas as pd
 import pandera.pandas as pa
 
-# Les variables mesurées après l'admission : elles ne doivent jamais entrer dans la table
-VARIABLES_APRES_ADMISSION = [
-    "R_AB_1_n", "R_AB_2_n", "R_AB_3_n", "NA_R_1_n", "NA_R_2_n",
-    "NA_R_3_n", "NOT_NA_1_n", "NOT_NA_2_n", "NOT_NA_3_n",
-]  # fmt: skip
+from cardiac_pipeline.config import load_config
 
-# Schéma des données brutes (MI.data avec ses noms de colonnes)
+# Chargement des configurations
+VALIDATION = load_config("validation.toml")
+SELECTION = load_config("data.toml")["selection"]
+
+# Récupération des paramètres de sélection
+IDENTIFIER = SELECTION["identifier"]
+TARGET = SELECTION["target"]
+VARIABLES_APRES_ADMISSION = SELECTION["post_admission_variables"]
+
+# Schéma des données brutes
 RAW_SCHEMA = pa.DataFrameSchema(
     {
-        "ID": pa.Column(int, unique=True, nullable=False),
-        # Problème rencontré pendant le projet : les cases vides sont écrites "?".
-        # Si on oublie na_values="?", AGE devient du texte et la validation échoue.
-        "AGE": pa.Column(float, pa.Check.in_range(18, 110), nullable=True),
-        "SEX": pa.Column(int, pa.Check.isin([0, 1])),
-        "S_AD_ORIT": pa.Column(float, pa.Check.in_range(0, 300), nullable=True),
-        "D_AD_ORIT": pa.Column(float, pa.Check.in_range(0, 300), nullable=True),
-        "ZSN": pa.Column(int, pa.Check.isin([0, 1]), nullable=False),
+        IDENTIFIER: pa.Column(
+            int,
+            unique=VALIDATION["identifier"]["unique"],
+            nullable=VALIDATION["identifier"]["nullable"],
+        ),
+        "AGE": pa.Column(
+            float,
+            pa.Check.in_range(
+                VALIDATION["age"]["min"],
+                VALIDATION["age"]["max"],
+            ),
+            nullable=VALIDATION["age"]["nullable"],
+        ),
+        "SEX": pa.Column(
+            int,
+            pa.Check.isin(VALIDATION["sex"]["allowed_values"]),
+            nullable=VALIDATION["sex"]["nullable"],
+        ),
+        "S_AD_ORIT": pa.Column(
+            float,
+            pa.Check.in_range(
+                VALIDATION["blood_pressure"]["min"],
+                VALIDATION["blood_pressure"]["max"],
+            ),
+            nullable=VALIDATION["blood_pressure"]["nullable"],
+        ),
+        "D_AD_ORIT": pa.Column(
+            float,
+            pa.Check.in_range(
+                VALIDATION["blood_pressure"]["min"],
+                VALIDATION["blood_pressure"]["max"],
+            ),
+            nullable=VALIDATION["blood_pressure"]["nullable"],
+        ),
+        TARGET: pa.Column(
+            int,
+            pa.Check.isin(VALIDATION["target"]["allowed_values"]),
+            nullable=VALIDATION["target"]["nullable"],
+        ),
     },
-    strict=False,  # les 118 autres colonnes sont autorisées
+    strict=VALIDATION["schema"]["strict"],
 )
 
-# Schéma de la table principale, juste avant de l'enregistrer
+# Schéma de la table principale
 MAIN_TABLE_SCHEMA = pa.DataFrameSchema(
     {
-        "ZSN": pa.Column(int, pa.Check.isin([0, 1]), nullable=False),  # pas de cible vide
+        TARGET: pa.Column(
+            int,
+            pa.Check.isin(VALIDATION["target"]["allowed_values"]),
+            nullable=VALIDATION["target"]["nullable"],
+        ),
     },
-    strict=False,
+    strict=VALIDATION["schema"]["strict"],
     checks=pa.Check(
         lambda df: not any(colonne in df.columns for colonne in VARIABLES_APRES_ADMISSION),
         error="aucune variable mesurée après l'admission",
@@ -38,10 +78,10 @@ MAIN_TABLE_SCHEMA = pa.DataFrameSchema(
 
 
 def validate_raw(df: pd.DataFrame) -> pd.DataFrame:
-    """Vérifier les données brutes. lazy=True donne tous les problèmes d'un coup."""
-    return RAW_SCHEMA.validate(df, lazy=True)
+    """Vérifie les données brutes."""
+    return RAW_SCHEMA.validate(df, lazy=VALIDATION["schema"]["lazy"])
 
 
 def validate_main_table(df: pd.DataFrame) -> pd.DataFrame:
-    """Vérifier la table principale avant de l'écrire sur le disque."""
-    return MAIN_TABLE_SCHEMA.validate(df, lazy=True)
+    """Vérifie la table principale avant son enregistrement."""
+    return MAIN_TABLE_SCHEMA.validate(df, lazy=VALIDATION["schema"]["lazy"])

@@ -1,0 +1,25 @@
+[identifier]
+unique = true
+nullable = false
+
+[age]
+min = 18
+max = 110
+nullable = true
+
+[sex]
+allowed_values = [0, 1]
+nullable = false
+
+[blood_pressure]
+min = 0
+max = 300
+nullable = true
+
+[target]
+allowed_values = [0, 1]
+nullable = false
+
+[schema]
+strict = false
+lazy = true
