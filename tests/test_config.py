@@ -266,3 +266,14 @@ def test_blood_pressure_variables_are_numeric():
     numeric = set(config["types"]["numeric"])
 
     assert pressures.issubset(numeric)
+
+
+def test_validation_column_rules():
+    """Chaque règle de colonne existe et vise des colonnes ou un groupe connu."""
+    validation = load_config("validation.toml")
+    groups = load_config("variables.toml")["groups"]
+
+    for nom_regle in validation["schema"]["column_rules"]:
+        regle = validation[nom_regle]
+        assert regle["dtype"] in {"int", "float"}
+        assert "columns" in regle or regle["group"] in groups

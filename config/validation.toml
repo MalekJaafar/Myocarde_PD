@@ -1,25 +1,40 @@
+# Règles de validation des données (utilisées par src/cardiac_pipeline/validate.py)
+
 [identifier]
 unique = true
 nullable = false
-
-[age]
-min = 18
-max = 110
-nullable = true
-
-[sex]
-allowed_values = [0, 1]
-nullable = false
-
-[blood_pressure]
-min = 0
-max = 300
-nullable = true
 
 [target]
 allowed_values = [0, 1]
 nullable = false
 
+# --- Règles par colonne ---
+# Chaque section ci-dessous est une règle.
+# "columns" donne les colonnes vérifiées, "group" renvoie à un groupe de variables.toml.
+# Pour ajouter une règle, il suffit d'ajouter une section ici et son nom dans column_rules.
+
+[age]
+columns = ["AGE"]
+dtype = "float"
+min = 18
+max = 110
+nullable = true
+
+[sex]
+columns = ["SEX"]
+dtype = "int"
+allowed_values = [0, 1]
+nullable = false
+
+[blood_pressure]
+group = "blood_pressure"
+dtype = "float"
+min = 0
+max = 300
+nullable = true
+
 [schema]
 strict = false
 lazy = true
+# Les sections ci-dessus qui sont des règles de colonnes
+column_rules = ["age", "sex", "blood_pressure"]
