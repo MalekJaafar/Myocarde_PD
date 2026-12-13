@@ -399,5 +399,9 @@ Le module validate.py charge ces contraintes sous forme de dictionnaire et réut
 Les tests automatisés vérifient la conformité des paramètres, le rejet des valeurs invalides, l'unicité des identifiants et l'acceptation des données conformes.
 
 Les contraintes de validation initiales sont conservées.
+## Configuration des dictionnaires métier
+Le fichier config/variables.toml centralise les catégories et les groupes de variables médicales.
+
+La classification s'appuie sur les métadonnées du jeu de données UCI Myocardial Infarction Complications et sur les choix de prétraitement du projet.
 
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
