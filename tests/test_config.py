@@ -96,3 +96,58 @@ def test_ingestion_config_values():
     assert "?" in ingestion["missing_values"]
     assert ingestion["separator"] == ","
     assert ingestion["encoding"] == "utf-8"
+
+
+def test_selection_config():
+    """Vérifie les clés obligatoires de la configuration de sélection."""
+    selection = load_config("data.toml")["selection"]
+
+    required_keys = {
+        "target",
+        "identifier",
+        "features",
+        "post_admission_variables",
+        "other_outcomes",
+    }
+
+    assert required_keys.issubset(selection)
+
+
+def test_selection_variable_counts():
+    """Vérifie le nombre de variables dans chaque catégorie."""
+    selection = load_config("data.toml")["selection"]
+
+    assert selection["target"] == "ZSN"
+    assert selection["identifier"] == "ID"
+    assert len(selection["features"]) == 102
+    assert len(selection["post_admission_variables"]) == 9
+    assert len(selection["other_outcomes"]) == 11
+
+
+def test_selection_no_duplicates():
+    """Vérifie l'absence de doublons dans la sélection."""
+    selection = load_config("data.toml")["selection"]
+
+    variables = (
+        selection["features"]
+        + selection["post_admission_variables"]
+        + selection["other_outcomes"]
+        + [selection["target"], selection["identifier"]]
+    )
+
+    assert len(variables) == len(set(variables))
+
+
+def test_selection_no_excluded_variables():
+    """Vérifie que les variables exclues ne sont pas sélectionnées."""
+    selection = load_config("data.toml")["selection"]
+
+    features = set(selection["features"])
+
+    excluded = set(
+        selection["post_admission_variables"]
+        + selection["other_outcomes"]
+        + [selection["identifier"], selection["target"]]
+    )
+
+    assert features.isdisjoint(excluded)

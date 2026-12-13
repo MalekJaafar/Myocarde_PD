@@ -36,3 +36,33 @@ def test_build_main_table_keeps_only_admission_variables():
     assert table.columns[-1] == "ZSN"
     for variable in VARIABLES_APRES_ADMISSION:
         assert variable not in table.columns
+
+
+def test_build_main_table_independent_of_column_order():
+    """Vérifie que l'ordre des colonnes sources n'affecte pas la transformation."""
+    df = load_data()
+
+    expected = build_main_table(df)
+
+    # Inversion de l'ordre des colonnes sources
+    reordered_df = df.loc[:, df.columns[::-1]]
+
+    result = build_main_table(reordered_df)
+
+    assert result.equals(expected)
+
+
+def test_build_main_table_matches_previous_selection():
+    """Vérifie l'absence de régression par rapport à l'ancienne sélection."""
+    df = load_data()
+
+    excluded_positions = [92, 93, 94, 99, 100, 101, 102, 103, 104]
+
+    kept_positions = [position for position in range(1, 112) if position not in excluded_positions]
+
+    expected = df.iloc[:, kept_positions].copy()
+    expected["ZSN"] = df["ZSN"]
+
+    result = build_main_table(df)
+
+    assert result.equals(expected)

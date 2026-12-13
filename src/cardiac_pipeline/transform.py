@@ -1,26 +1,18 @@
-"""Transformation des données pour construire la table principale."""
-
 import pandas as pd
+
+from cardiac_pipeline.config import load_config
+
+SELECTION = load_config("data.toml")["selection"]
 
 
 def build_main_table(df: pd.DataFrame) -> pd.DataFrame:
-    """Sélectionne les variables disponibles à l'admission et la cible ZSN."""
+    """Sélectionne les variables explicatives et la cible configurées."""
 
-    # Numéros UCI des variables mesurées après l'admission
-    numeros_exclus_uci = [93, 94, 95, 100, 101, 102, 103, 104, 105]
+    # Récupération des variables depuis la configuration
+    features = SELECTION["features"]
+    target = SELECTION["target"]
 
-    # Conversion des numéros UCI en indices Python
-    positions_exclues = [numero - 1 for numero in numeros_exclus_uci]
-
-    # Sélection des variables explicatives sans l'identifiant
-    positions_gardees = [
-        position for position in range(1, 112) if position not in positions_exclues
-    ]
-
-    # Construction de la table principale
-    table = df.iloc[:, positions_gardees].copy()
-
-    # Ajout de la variable cible
-    table["ZSN"] = df["ZSN"]
+    # Construction de la table principale par nom de colonne
+    table = df.loc[:, features + [target]].copy()
 
     return table
