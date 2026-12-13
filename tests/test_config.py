@@ -200,3 +200,69 @@ def test_validation_schema_parameters():
     assert validation["target"]["nullable"] is False
     assert validation["schema"]["strict"] is False
     assert validation["schema"]["lazy"] is True
+
+
+def test_variable_types_config():
+    """Vérifie la présence des catégories de variables."""
+    config = load_config("variables.toml")
+
+    assert "types" in config
+    assert "groups" in config
+
+    assert set(config["types"]) == {
+        "numeric",
+        "binary",
+        "ordinal",
+        "nominal",
+    }
+
+
+def test_variable_types_counts():
+    """Vérifie le nombre de variables dans chaque catégorie."""
+    types = load_config("variables.toml")["types"]
+
+    assert len(types["numeric"]) == 12
+    assert len(types["binary"]) == 78
+    assert len(types["ordinal"]) == 5
+    assert len(types["nominal"]) == 7
+
+
+def test_variable_types_no_duplicates():
+    """Vérifie l'absence de doublons entre les catégories."""
+    types = load_config("variables.toml")["types"]
+
+    variables = [variable for group in types.values() for variable in group]
+
+    assert len(variables) == len(set(variables))
+
+
+def test_variable_types_cover_all_features():
+    """Vérifie la couverture de toutes les variables explicatives."""
+    types = load_config("variables.toml")["types"]
+    features = load_config("data.toml")["selection"]["features"]
+
+    variables = {variable for group in types.values() for variable in group}
+
+    assert variables == set(features)
+
+
+def test_blood_pressure_group():
+    """Vérifie la composition du groupe des pressions artérielles."""
+    groups = load_config("variables.toml")["groups"]
+
+    assert set(groups["blood_pressure"]) == {
+        "S_AD_KBRIG",
+        "D_AD_KBRIG",
+        "S_AD_ORIT",
+        "D_AD_ORIT",
+    }
+
+
+def test_blood_pressure_variables_are_numeric():
+    """Vérifie que les pressions artérielles sont numériques."""
+    config = load_config("variables.toml")
+
+    pressures = set(config["groups"]["blood_pressure"])
+    numeric = set(config["types"]["numeric"])
+
+    assert pressures.issubset(numeric)
