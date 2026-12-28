@@ -1,0 +1,11 @@
+# Rejeu des données : on simule l'arrivée de nouveaux patients, lot par lot.
+# Utilisé par src/cardiac_pipeline/replay.py
+
+[replay]
+# Part des patients (les premiers par identifiant) déjà présents au départ : l'historique
+history_share = 0.7
+# Nombre de nouveaux patients qui arrivent à chaque rejeu (une fois par jour)
+batch_size = 50
+# Noms des deux colonnes ajoutées à la table des patients arrivés
+batch_column = "lot"
+date_column = "date_arrivee"
