@@ -1,0 +1,10 @@
+# Indicateurs clés (KPIs) du projet : utilisés par src/cardiac_pipeline/kpis.py
+# Les noms de colonnes viennent d'ici : rien n'est écrit en dur dans le code.
+
+[kpis]
+# Colonne de l'âge du patient
+age_column = "AGE"
+# Hypertension artérielle essentielle (GB) : 0 = aucune, 1 à 3 = stades de la maladie
+hypertension_column = "GB"
+# À partir de quelle valeur de GB on compte un patient comme hypertendu
+hypertension_min = 1
