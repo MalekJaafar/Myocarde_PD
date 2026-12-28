@@ -6,3 +6,7 @@ processed_dir = "data/processed"
 raw_data = "data/MI.data"
 variables = "data/variables.csv"
 output = "data/processed/patients.parquet"
+
+# Rejeu : l'état (lots déjà arrivés) est commité, la table des patients arrivés est recalculée
+replay_state = "data/replay_state.json"
+arrived = "data/processed/patients_arrives.parquet"
