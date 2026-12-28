@@ -8,55 +8,63 @@ from cardiac_pipeline.config import load_config
 # Chargement des configurations
 VALIDATION = load_config("validation.toml")
 SELECTION = load_config("data.toml")["selection"]
+GROUPES = load_config("variables.toml")["groups"]
 
 # Récupération des paramètres de sélection
 IDENTIFIER = SELECTION["identifier"]
 TARGET = SELECTION["target"]
 VARIABLES_APRES_ADMISSION = SELECTION["post_admission_variables"]
 
+# Les types écrits dans validation.toml, traduits en types Python
+TYPES = {"int": int, "float": float}
+
+
+def colonnes_de_la_regle(regle: dict) -> list[str]:
+    """Donne les colonnes vérifiées par une règle (liste directe ou groupe de variables.toml)."""
+    if "group" in regle:
+        return GROUPES[regle["group"]]
+    return regle["columns"]
+
+
+def verification_de_la_regle(regle: dict) -> pa.Check:
+    """Construit la vérification pandera : une plage de valeurs ou une liste de valeurs permises."""
+    if "allowed_values" in regle:
+        return pa.Check.isin(regle["allowed_values"])
+    return pa.Check.in_range(regle["min"], regle["max"])
+
+
+def construire_colonnes_brutes() -> dict[str, pa.Column]:
+    """Construit le dictionnaire {nom de colonne: règle pandera} à partir de validation.toml."""
+    colonnes = {}
+
+    # L'identifiant et la cible ont leurs propres sections
+    colonnes[IDENTIFIER] = pa.Column(
+        int,
+        unique=VALIDATION["identifier"]["unique"],
+        nullable=VALIDATION["identifier"]["nullable"],
+    )
+    colonnes[TARGET] = pa.Column(
+        int,
+        pa.Check.isin(VALIDATION["target"]["allowed_values"]),
+        nullable=VALIDATION["target"]["nullable"],
+    )
+
+    # Une boucle sur les règles : aucun nom de colonne n'est écrit dans le code
+    for nom_regle in VALIDATION["schema"]["column_rules"]:
+        regle = VALIDATION[nom_regle]
+        for colonne in colonnes_de_la_regle(regle):
+            colonnes[colonne] = pa.Column(
+                TYPES[regle["dtype"]],
+                verification_de_la_regle(regle),
+                nullable=regle["nullable"],
+            )
+
+    return colonnes
+
+
 # Schéma des données brutes
 RAW_SCHEMA = pa.DataFrameSchema(
-    {
-        IDENTIFIER: pa.Column(
-            int,
-            unique=VALIDATION["identifier"]["unique"],
-            nullable=VALIDATION["identifier"]["nullable"],
-        ),
-        "AGE": pa.Column(
-            float,
-            pa.Check.in_range(
-                VALIDATION["age"]["min"],
-                VALIDATION["age"]["max"],
-            ),
-            nullable=VALIDATION["age"]["nullable"],
-        ),
-        "SEX": pa.Column(
-            int,
-            pa.Check.isin(VALIDATION["sex"]["allowed_values"]),
-            nullable=VALIDATION["sex"]["nullable"],
-        ),
-        "S_AD_ORIT": pa.Column(
-            float,
-            pa.Check.in_range(
-                VALIDATION["blood_pressure"]["min"],
-                VALIDATION["blood_pressure"]["max"],
-            ),
-            nullable=VALIDATION["blood_pressure"]["nullable"],
-        ),
-        "D_AD_ORIT": pa.Column(
-            float,
-            pa.Check.in_range(
-                VALIDATION["blood_pressure"]["min"],
-                VALIDATION["blood_pressure"]["max"],
-            ),
-            nullable=VALIDATION["blood_pressure"]["nullable"],
-        ),
-        TARGET: pa.Column(
-            int,
-            pa.Check.isin(VALIDATION["target"]["allowed_values"]),
-            nullable=VALIDATION["target"]["nullable"],
-        ),
-    },
+    construire_colonnes_brutes(),
     strict=VALIDATION["schema"]["strict"],
 )
 
