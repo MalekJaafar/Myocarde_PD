@@ -58,15 +58,21 @@ def test_build_main_table_independent_of_column_order():
 
 
 def test_build_main_table_matches_previous_selection():
-    """Vérifie l'absence de régression par rapport à l'ancienne sélection."""
+    """Vérifie l'absence de régression par rapport à l'ancienne sélection, sans positions."""
     df = load_data()
 
-    excluded_positions = [92, 93, 94, 99, 100, 101, 102, 103, 104]
+    # Les groupes de colonnes exclues, rangés dans un dictionnaire par nom de groupe
+    excluded_groups = {
+        "identifiant": [SELECTION["identifier"]],
+        "variables_apres_admission": SELECTION["post_admission_variables"],
+        "autres_resultats": SELECTION["other_outcomes"],
+        "cible": [SELECTION["target"]],
+    }
+    excluded_columns = [column for group in excluded_groups.values() for column in group]
 
-    kept_positions = [position for position in range(1, 112) if position not in excluded_positions]
-
-    expected = df.iloc[:, kept_positions].copy()
-    expected["ZSN"] = df["ZSN"]
+    # L'ancienne sélection : toutes les autres colonnes, dans l'ordre du fichier, puis la cible
+    kept_columns = [column for column in df.columns if column not in excluded_columns]
+    expected = df[kept_columns + [SELECTION["target"]]].copy()
 
     result = build_main_table(df)
 
