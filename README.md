@@ -404,4 +404,39 @@ Le fichier config/variables.toml centralise les catégories et les groupes de va
 
 La classification s'appuie sur les métadonnées du jeu de données UCI Myocardial Infarction Complications et sur les choix de prétraitement du projet.
 
+### Interface en ligne de commande (CLI)
+
+Le pipeline utilise argparse pour gérer les options d'exécution.
+
+Construction et validation de la table principale :
+
+```bash
+uv run python -m cardiac_pipeline.pipeline
+```
+
+Construction de la table principale et arrivée du prochain lot :
+
+```bash
+uv run python -m cardiac_pipeline.pipeline --replay
+```
+
+Réinitialisation du rejeu à l'historique initial :
+
+```bash
+uv run python -m cardiac_pipeline.pipeline --reset
+```
+
+Affichage des options disponibles :
+
+```bash
+uv run python -m cardiac_pipeline.pipeline --help
+```
+
+Les options --replay et --reset sont mutuellement exclusives.
+Le paramétrage du rejeu est défini dans config/replay.toml.
+Les tests utilisent des fichiers temporaires afin de préserver
+l'état réel du rejeu.
+
+
+
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
