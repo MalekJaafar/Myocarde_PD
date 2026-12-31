@@ -1,7 +1,9 @@
 """Exécution du pipeline de construction de la table principale."""
 
+import argparse
 import logging
 
+from cardiac_pipeline import replay
 from cardiac_pipeline.config import OUTPUT_PATH
 from cardiac_pipeline.ingest import load_data
 from cardiac_pipeline.transform import build_main_table
@@ -37,9 +39,38 @@ def main() -> None:
     logger.info("Table enregistrée : %s", OUTPUT_PATH)
 
 
+def cli(argv: list[str] | None = None) -> None:
+    """Gère les arguments de la ligne de commande."""
+    parser = argparse.ArgumentParser(description="Pipeline de données Myocarde_PD")
+
+    options = parser.add_mutually_exclusive_group()
+
+    options.add_argument(
+        "--replay",
+        action="store_true",
+        help="Faire arriver le prochain lot de patients",
+    )
+
+    options.add_argument(
+        "--reset",
+        action="store_true",
+        help="Réinitialiser le rejeu à l'historique seul",
+    )
+
+    args = parser.parse_args(argv)
+
+    main()
+
+    if args.replay:
+        replay.main()
+
+    elif args.reset:
+        replay.main(reset=True)
+
+
 if __name__ == "__main__":
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(message)s",
     )
-    main()
+    cli()
