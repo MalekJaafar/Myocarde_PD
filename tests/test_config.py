@@ -8,6 +8,7 @@ from cardiac_pipeline.config import (
     PATHS,
     PROJECT_ROOT,
     RAW_DATA_PATH,
+    RESULTS_DIR,
     VARIABLES_PATH,
     load_config,
 )
@@ -277,3 +278,11 @@ def test_validation_column_rules():
         regle = validation[nom_regle]
         assert regle["dtype"] in {"int", "float"}
         assert "columns" in regle or regle["group"] in groups
+
+
+def test_results_path():
+    """Vérifie le chemin du dossier des résultats graphiques."""
+    paths = load_config("paths.toml")["paths"]
+
+    assert RESULTS_DIR == PROJECT_ROOT / paths["results_dir"]
+    assert RESULTS_DIR.is_absolute()

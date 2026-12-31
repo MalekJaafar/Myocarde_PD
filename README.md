@@ -404,6 +404,7 @@ Le fichier config/variables.toml centralise les catégories et les groupes de va
 
 La classification s'appuie sur les métadonnées du jeu de données UCI Myocardial Infarction Complications et sur les choix de prétraitement du projet.
 
+
 ### Interface en ligne de commande (CLI)
 
 Le pipeline utilise argparse pour gérer les options d'exécution.
@@ -438,5 +439,26 @@ Les tests utilisent des fichiers temporaires afin de préserver
 l'état réel du rejeu.
 
 
+### Réutilisation des modules dans les notebooks
+
+Les cinq notebooks réutilisent les modules Python
+et les fichiers de configuration du projet.
+
+- `ingest.py` : chargement des données brutes.
+- `transform.py` : sélection des variables explicatives.
+- `validate.py` : validation des données.
+- `kpis.py` : calcul des indicateurs.
+- `config.py` : résolution des chemins du projet.
+- `variables.toml` : types et groupes métier des variables.
+
+Les notebooks conservent leur rôle d'exploration,
+de visualisation et de présentation des expérimentations.
+
+La préparation et la modélisation historiques seront
+progressivement externalisées dans les modules MLOps.
+
+Les paramètres de production seront configurés
+indépendamment des notebooks.
+main
 
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
