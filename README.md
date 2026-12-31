@@ -482,5 +482,42 @@ Les paramètres de production seront configurés
 indépendamment des notebooks.
 main
 
+## Entraînement des modèles et suivi avec MLflow
+
+Le module `train.py` permet d'entraîner et de comparer les modèles
+de classification à partir des données historiques.
+
+L'entraînement utilise le module `features.py` et les paramètres
+définis dans `config/model.toml`.
+
+### Lancer l'entraînement
+
+```bash
+uv run python -m cardiac_pipeline.train
+```
+
+Neuf variantes sont comparées : régression logistique, Random Forest
+et SVM, avec et sans équilibrage, puis avec optimisation des
+hyperparamètres.
+
+La sélection du meilleur modèle repose sur le F1-score moyen
+en validation croisée, indépendamment du jeu de test.
+
+### Consulter les résultats
+
+```bash
+uv run mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+```
+
+L'interface MLflow est accessible sur http://127.0.0.1:5000.
+
+L'expérience `Myocarde_PD` contient les hyperparamètres, les métriques,
+les matrices de confusion et les pipelines entraînés.
+
+Le meilleur modèle est enregistré dans le Model Registry sous
+le nom `cardiac_classifier`.
+
+La base MLflow et les artefacts sont stockés localement.
+
 
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
