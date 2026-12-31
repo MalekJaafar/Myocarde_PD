@@ -1,0 +1,25 @@
+# Configuration de la préparation des données et des modèles.
+
+[split]
+# Part des patients historiques réservée au test.
+test_size = 0.2
+
+# Graine aléatoire pour reproduire la séparation.
+random_state = 42
+
+[preprocessing]
+# Suppression des variables ayant plus de 90 % de valeurs manquantes.
+missing_threshold = 0.90
+
+# Stratégies d'imputation.
+numeric_imputation = "median"
+categorical_imputation = "most_frequent"
+
+# Standardisation des variables numériques.
+scale_numeric = true
+
+# Gestion des catégories inconnues lors de l'encodage.
+handle_unknown = "ignore"
+
+# Production d'un tableau dense.
+sparse_threshold = 0.0

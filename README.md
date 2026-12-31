@@ -405,6 +405,27 @@ Le fichier config/variables.toml centralise les catégories et les groupes de va
 La classification s'appuie sur les métadonnées du jeu de données UCI Myocardial Infarction Complications et sur les choix de prétraitement du projet.
 
 
+### Préparation des données pour la modélisation
+
+Le module features.py centralise la préparation des données.
+
+- load_historical_table() sélectionne les patients historiques
+  à partir du mécanisme de rejeu.
+- split_data() réalise une séparation train/test stratifiée.
+- select_columns() sélectionne les variables suffisamment renseignées.
+- build_preprocessor() construit le prétraitement scikit-learn.
+
+Les paramètres sont définis dans config/model.toml et les types
+des variables dans config/variables.toml.
+
+La sélection des variables, l'imputation, la standardisation
+et l'encodage sont appris uniquement sur les données
+d'entraînement, y compris pendant la validation croisée.
+
+Les patients réservés au rejeu sont exclus de l'entraînement
+et de l'évaluation initiale.
+=======
+
 ### Interface en ligne de commande (CLI)
 
 Le pipeline utilise argparse pour gérer les options d'exécution.
@@ -460,5 +481,6 @@ progressivement externalisées dans les modules MLOps.
 Les paramètres de production seront configurés
 indépendamment des notebooks.
 main
+
 
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
