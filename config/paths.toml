@@ -7,7 +7,9 @@ raw_data = "data/MI.data"
 variables = "data/variables.csv"
 output = "data/processed/patients.parquet"
 results_dir = "results"
-
+models_dir = "models"
+model_file = "models/best_model.joblib"
+model_card = "models/model_card.json"
 
 # Rejeu : l'état (lots déjà arrivés) est commité, la table des patients arrivés est recalculée
 replay_state = "data/replay_state.json"

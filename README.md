@@ -519,5 +519,18 @@ le nom `cardiac_classifier`.
 
 La base MLflow et les artefacts sont stockés localement.
 
+### Export du modèle
+
+```bash
+uv run python -m cardiac_pipeline.export_models --version 1
+```
+
+Le modèle et sa Model Card sont enregistrés dans le dossier `models/`.
+
+- `best_model.joblib` : pipeline complet utilisé par l'application.
+- `model_card.json` : version, métriques, hyperparamètres et limites.
+
+L'application peut utiliser le modèle exporté sans démarrer MLflow.
+
 
 *Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à Aix-Marseille Université — 2026-2027.*
