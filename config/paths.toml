@@ -18,3 +18,6 @@ arrived = "data/processed/patients_arrives.parquet"
 # Stockage local MLflow.
 mlflow_db = "mlflow.db"
 mlflow_artifacts = "mlartifacts"
+
+# Monitoring : le rapport JSON est commité, la page HTML est ignorée par Git
+reports_dir = "reports"

@@ -25,3 +25,6 @@ mlflow.db
 
 # VS Code
 .vscode/
+
+# Monitoring : la page HTML Evidently est recalculée (le JSON, lui, est commité)
+reports/monitoring.html
