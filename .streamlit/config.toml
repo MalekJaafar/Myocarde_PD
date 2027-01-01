@@ -1,0 +1,7 @@
+# Thème de l'application  : rouge « cardiologie », fond clair rosé pour les encadrés
+[theme]
+primaryColor = "#C0392B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FDEDEC"
+textColor = "#1F2933"
+font = "sans serif"
