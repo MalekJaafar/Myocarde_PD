@@ -1,0 +1,29 @@
+# Monitoring des patients arrivés : utilisé par src/cardiac_pipeline/monitoring.py
+# (TP6). Les seuils sont ici, pas dans le code.
+
+[monitoring]
+# Le workflow tourne chaque jour : au-delà de 2 jours sans nouveau lot, les données sont périmées
+max_age_days = 2
+
+# Part maximale de valeurs manquantes acceptée dans le dernier lot (sur les colonnes surveillées).
+# Dans l'historique, elle est d'environ 14 %, et elle ne dépasse jamais 25 % dans un lot.
+max_missing_share = 0.30
+
+# Méthode de dérive fixée : une distance entre les deux distributions (plus grande = plus de dérive).
+# Si on laisse Evidently choisir, la méthode change avec le nombre de lignes, et le score aussi.
+drift_method = "wasserstein"
+
+# Seuil de dérive. Le seuil par défaut d'Evidently (0.1) est trop sévère pour un lot de 50 patients :
+# en tirant 50 patients AU HASARD dans l'historique, le score vaut déjà environ 0.15 à 0.20,
+# et dépasse 0.33 moins de 5 fois sur 100. Au-dessus de 0.35, ce n'est donc plus du hasard.
+drift_threshold = 0.35
+
+# Variables numériques surveillées : celles qui sont assez renseignées
+# (S_AD_KBRIG, D_AD_KBRIG et KFK_BLOOD sont manquantes pour plus de 60 % des patients).
+columns = [
+    "AGE",
+    "S_AD_ORIT", "D_AD_ORIT",
+    "K_BLOOD", "NA_BLOOD",
+    "ALT_BLOOD", "AST_BLOOD",
+    "L_BLOOD", "ROE",
+]
