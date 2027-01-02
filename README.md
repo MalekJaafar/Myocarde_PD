@@ -1,652 +1,319 @@
-# Projet de fouille de données - Groupe 6
+# Myocarde_PD : prédire l'insuffisance cardiaque après un infarctus
+
 ![tests](https://github.com/MalekJaafar/Myocarde_PD/actions/workflows/tests.yml/badge.svg)
+![refresh data](https://github.com/MalekJaafar/Myocarde_PD/actions/workflows/refresh-data.yml/badge.svg)
 
+**Formation :** Master 2 Sciences et ingénierie des données — Aix-Marseille Université — 2026-2027
+**Cours :** Processus Data (DataOps, MLOps, LLMOps) — Groupe 6
 
-## Prédiction de l'apparition d'une insuffisance cardiaque chronique après un infarctus du myocarde
-
-**Formation :** Master 2 Sciences et ingénierie des données  
-**Université :** Aix-Marseille Université  
-**Année universitaire :** 2026-2027
-
-### Membres du groupe
-
-- JAAFAR Malek
-- ZAYNOUNE Fatima Zahrae
+**Membres :** JAAFAR Malek · ZAYNOUNE Fatima Zahrae
 
 ---
 
-## 1. Objectif du projet
+## 1. Objectif
 
-Le projet prédit si un patient hospitalisé pour un infarctus du myocarde va développer une insuffisance cardiaque chronique, à partir des informations connues dès son admission.
+Le projet prédit si un patient hospitalisé pour un infarctus du myocarde va développer une
+**insuffisance cardiaque chronique** (variable cible **ZSN** : `0` = non, `1` = oui), à partir des
+informations connues dès son admission. C'est une **classification supervisée binaire**.
 
-La variable cible est **ZSN** :
-
-- `0` : absence d'insuffisance cardiaque chronique.
-- `1` : présence d'une insuffisance cardiaque chronique.
-
-Il s'agit d'un problème de **classification supervisée binaire**.
-
-Nous comparons trois méthodes de types différents :
-
-- La régression logistique (méthode linéaire).
-- La forêt aléatoire (Random Forest).
-- Le SVM (Support Vector Machine).
+Au départ, le projet était un ensemble de notebooks. Il a été transformé en **système reproductible,
+automatisé et surveillé** : pipeline de données, rejeu de l'arrivée des patients, entraînement suivi
+avec MLflow, application Streamlit et monitoring, le tout testé et lancé par GitHub Actions.
 
 ### Jeu de données
 
-Nous utilisons le jeu de données [Myocardial Infarction Complications](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications) du UCI Machine Learning Repository.
-
-| Caractéristique | Valeur |
-|---|---:|
-| Nombre de patients | 1 700 |
-| Nombre de colonnes | 124 |
-| Variable cible | ZSN |
-| Patients sans complication ZSN | 1 306 |
-| Patients avec complication ZSN | 394 |
+[Myocardial Infarction Complications](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications)
+(UCI Machine Learning Repository) : 1 700 patients, 124 colonnes, 394 patients avec ZSN (23,2 %).
 
 ---
 
-## 2. Structure du projet
+## 2. Architecture
+
+```
+                    ┌──────────────── GitHub Actions ─────────────────┐
+                    │ tests.yml : ruff + pytest à chaque push         │
+                    │ refresh-data.yml : chaque jour, rejeu + monitoring │
+                    └─────────────────────────────────────────────────┘
+
+MI.data ─► Ingestion ─► Validation ─► Transformation ─► Table (Parquet)
+           ingest.py    pandera       transform.py          │
+                        validate.py                         ▼
+                                              Rejeu par lots (replay.py)
+                                              historique (lot 0) + 11 lots
+                                                 │                │
+                                  entraînement ◄─┘                └─► patients arrivés
+                           features.py + train.py (MLflow)              │
+                                       │                                ▼
+                              export_models.py ──► models/       monitoring.py
+                                       │              (Evidently : fraîcheur,
+                                       ▼               complétude, dérive)
+                              Application Streamlit ◄───────────────┘
+                        Indicateurs · Prédiction · Monitoring
+```
+
+**Aucune valeur en dur :** chemins, variables, règles de validation, paramètres du rejeu, des
+modèles et du monitoring sont dans `config/` (fichiers TOML).
+
+---
+
+## 3. Structure du projet
 
 ```text
 Myocarde_PD/
-├── .github/workflows/   # tests.yml et refresh-data.yml (GitHub Actions)
-├── .streamlit/          # thème de l'application
-├── app/                 # application Streamlit (un fichier par onglet)
-├── config/              # tous les paramètres (TOML) : rien en dur dans le code
-├── data/                # MI.data, variables.csv, replay_state.json, processed/
-├── models/              # modèle exporté et sa Model Card
-├── notebooks/           # exploration, préparation, modélisation, évaluation
-├── reports/             # captures MLflow et rapport de monitoring
-├── results/             # graphiques produits par les notebooks
-├── src/cardiac_pipeline/# le package Python (pipeline, rejeu, KPIs, modèles, monitoring)
-├── tests/               # tests automatiques (pytest)
-├── pyproject.toml       # dépendances et version du projet
-└── uv.lock              # versions exactes des dépendances
+├── .github/workflows/    # tests.yml et refresh-data.yml
+├── .streamlit/           # thème de l'application
+├── app/                  # application Streamlit (un fichier par onglet)
+├── config/               # tous les paramètres (TOML)
+├── data/                 # MI.data, variables.csv, replay_state.json, processed/ (non versionné)
+├── models/               # modèle exporté et sa Model Card
+├── notebooks/            # exploration, préparation, modélisation, évaluation
+├── reports/              # captures MLflow, rapport de monitoring
+├── results/              # graphiques des notebooks
+├── src/cardiac_pipeline/ # le package Python
+├── tests/                # tests automatiques (pytest)
+├── pyproject.toml        # dépendances et version du projet
+└── uv.lock               # versions exactes des dépendances
 ```
 
 | Module (`src/cardiac_pipeline/`) | Rôle |
 |---|---|
 | `config.py` | chargement des fichiers TOML et des chemins |
-| `ingest.py`, `validate.py`, `transform.py`, `pipeline.py` | pipeline de données |
+| `ingest.py`, `validate.py`, `transform.py`, `pipeline.py` | pipeline de données et ligne de commande |
 | `replay.py` | rejeu : arrivée des patients par lots |
 | `kpis.py` | indicateurs clés |
 | `features.py`, `train.py`, `export_models.py` | prétraitement, entraînement MLflow, export du modèle |
-| `monitoring.py` | fraîcheur, complétude et dérive des patients arrivés |
+| `monitoring.py`, `performance.py` | fraîcheur, complétude, dérive ; performance sur les nouveaux patients |
 
-Les fichiers générés dans `data/processed/` ne sont pas versionnés sur GitHub.
+| Fichier de configuration | Contenu |
+|---|---|
+| `paths.toml` | chemins des données, rapports et modèles |
+| `data.toml` | lecture des données, identifiant, cible, variables exclues |
+| `validation.toml` | règles de validation (pandera) |
+| `variables.toml` | types et groupes de variables |
+| `replay.toml` | part de l'historique, taille des lots |
+| `model.toml` | découpage, prétraitement, grilles, validation croisée, MLflow |
+| `kpis.toml` | colonnes et seuil des indicateurs |
+| `monitoring.toml` | seuils de fraîcheur, de complétude et de dérive |
 
 ---
 
-## 3. Installation
+## 4. Installation
 
-### Prérequis
-
-- Python 3.12
-- Git
-- uv
-- Visual Studio Code ou Jupyter Notebook
-
-### Cloner le projet
+**Prérequis :** Git et [uv](https://docs.astral.sh/uv/). Python 3.12 est installé par uv
+(version fixée dans `.python-version`).
 
 ```bash
 git clone https://github.com/MalekJaafar/Myocarde_PD.git
 cd Myocarde_PD
-```
-
-### Installer les dépendances
-
-```bash
 uv sync --locked
 ```
 
-Les dépendances sont définies dans `pyproject.toml` et leurs versions
-sont verrouillées dans `uv.lock`. L'option `--locked` installe exactement
-ces versions : l'environnement est identique sur tous les ordinateurs
-(testé depuis un clone neuf sur un autre PC, sous Linux / WSL).
-
-Les outils de développement (pytest, ruff, ipykernel) sont séparés dans
-le groupe `dev` de `pyproject.toml`. La version de Python est fixée dans
-`.python-version` (3.12).
+`--locked` installe exactement les versions de `uv.lock` : l'environnement est identique sur tous
+les ordinateurs (testé depuis un clone neuf sur un autre PC, sous Linux / WSL). Les outils de
+développement (pytest, ruff, ipykernel) sont séparés dans le groupe `dev` de `pyproject.toml`.
 
 ### Vérifier l'installation
 
 ```bash
-uv run python --version
 uv run ruff check
 uv run ruff format --check
 uv run pytest
 ```
 
-Les mêmes vérifications sont lancées automatiquement par le workflow
-`tests` à chaque push et à chaque pull request.
-
-### Lancer l'application
-
-```bash
-uv run streamlit run app/streamlit_app.py
-```
-
-L'application s'ouvre sur http://localhost:8501 (voir la partie Application).
-
-## 4. Exécution du projet
-
-Les notebooks doivent être exécutés dans l'ordre suivant, car chacun utilise des fichiers créés par le précédent.
-
-| Ordre | Notebook |
-|---:|---|
-| 1 | `00_noms_variables.ipynb` |
-| 2 | `01_audit_exploration.ipynb` |
-| 3 | `02_preparation.ipynb` |
-| 4 | `03_modelisation.ipynb` |
-| 5 | `04_evaluation.ipynb` |
-
-Chaque notebook se lance depuis le dossier `notebooks/`.
-
-Pour démarrer Jupyter Notebook :
-
-```bash
-cd notebooks
-jupyter notebook
-```
-
-> Le notebook `00_noms_variables.ipynb` nécessite une connexion Internet, car il récupère les noms des colonnes sur le site UCI avec la bibliothèque `ucimlrepo`.
+Les mêmes vérifications sont lancées par le workflow `tests` à chaque push et pull request.
 
 ---
 
-## 5. Description des notebooks
+## 5. Utilisation
 
-### 5.1. Récupération des noms des variables
-
-**Notebook :** `00_noms_variables.ipynb`
-
-Le fichier `MI.data` ne contient pas de noms de colonnes.
-
-Ce notebook récupère les noms et les types des 124 variables sur le site UCI et les enregistre dans `data/variables.csv`.
-
-### 5.2. Audit et exploration des données
-
-**Notebook :** `01_audit_exploration.ipynb`
-
-Ce notebook réalise les opérations suivantes :
-
-- Chargement des données.
-- Vérification de la taille et de la structure du jeu de données.
-- Identification des types de variables.
-- Analyse des valeurs manquantes (15 974 au total).
-- Recherche des doublons.
-- Analyse de la répartition de la variable cible ZSN (76,8 % / 23,2 %).
-- Analyse de l'âge et du ROE.
-- Analyse des pressions artérielles égales à zéro.
-- Étude du lien entre ZSN_A et ZSN.
-- Analyse des corrélations.
-- Analyse en composantes principales (ACP).
-
-**Aucune donnée n'est modifiée dans ce notebook.**
-
-### 5.3. Préparation des données
-
-**Notebook :** `02_preparation.ipynb`
-
-#### Sélection des variables
-
-Suppression des variables suivantes :
-
-- L'identifiant du patient.
-- Les 12 variables de complications.
-- Les 9 variables mesurées après l'admission.
-
-Il reste 102 variables explicatives.
-
-#### Séparation des données
-
-La séparation stratifiée est réalisée avant tout calcul lié au prétraitement.
-
-| Ensemble | Proportion | Nombre de patients |
-|---|---:|---:|
-| Entraînement | 80 % | 1 360 |
-| Test | 20 % | 340 |
-| Total | 100 % | 1 700 |
-
-#### Traitement des valeurs manquantes
-
-Suppression des deux variables présentant plus de 90 % de valeurs manquantes :
-
-- `KFK_BLOOD`
-- `IBS_NASL`
-
-Il reste 100 variables explicatives.
-
-#### Construction du prétraitement
-
-Le prétraitement est construit à l'aide de `ColumnTransformer`.
-
-| Type de variable | Traitement |
+| Commande | Ce qu'elle fait |
 |---|---|
-| Numérique (11 variables) | Imputation par la médiane et standardisation |
-| Binaire | Imputation par la valeur la plus fréquente |
-| Ordinale | Imputation par la valeur la plus fréquente |
-| Nominale (7 variables) | Imputation par la valeur la plus fréquente et encodage One-Hot |
-
-Après transformation, les données comportent 128 colonnes.
-
-Le prétraitement est enregistré mais n'est pas appliqué directement. Il est réappris dans chaque pli de validation croisée afin d'éviter les fuites de données.
-
-### 5.4. Modélisation
-
-**Notebook :** `03_modelisation.ipynb`
-
-Ce notebook compare les trois modèles de classification à travers les étapes suivantes :
-
-- Validation croisée stratifiée à 5 plis.
-- Pondération des classes avec `class_weight="balanced"`.
-- Optimisation des hyperparamètres avec `GridSearchCV`, selon le F1-score.
-- Validation croisée imbriquée (5 plis externes et 5 plis internes).
-- Mesure des temps d'entraînement et de prédiction.
-- Présentation des caractéristiques de la machine utilisée.
-- Analyse de la taille des modèles en mémoire.
-- Analyse de la complexité théorique.
-- Enregistrement des modèles optimisés.
-
-### 5.5. Évaluation finale
-
-**Notebook :** `04_evaluation.ipynb`
-
-L'évaluation finale est réalisée une seule fois sur les 340 patients de l'ensemble de test.
-
-Les analyses réalisées sont :
-
-- Matrice de confusion.
-- Précision, rappel, F1-score et exactitude (accuracy).
-- Courbe précision-rappel.
-- Comparaison avec des modèles naïfs.
-- Étude de l'effet du seuil de décision.
-- Analyse de l'importance des variables.
-- Analyse des patients malades non détectés.
+| `uv run python -m cardiac_pipeline.pipeline` | construit et valide la table principale |
+| `uv run python -m cardiac_pipeline.pipeline --replay` | fait arriver le lot de patients suivant |
+| `uv run python -m cardiac_pipeline.pipeline --reset` | revient à l'historique seul |
+| `uv run python -m cardiac_pipeline.train` | entraîne et compare les 9 modèles (MLflow) |
+| `uv run python -m cardiac_pipeline.export_models --version 1` | exporte le modèle vers `models/` |
+| `uv run python -m cardiac_pipeline.monitoring --check` | contrôles du dernier lot (code 1 si échec) |
+| `uv run streamlit run app/streamlit_app.py` | lance l'application (http://localhost:8501) |
+| `uv run mlflow server --backend-store-uri sqlite:///mlflow.db --port 5000` | interface MLflow |
 
 ---
 
-## 6. Principaux résultats
-
-### 6.1. Validation croisée imbriquée
-
-| Modèle | F1-score moyen |
-|---|---:|
-| **Régression logistique** | **0,469** |
-| SVM | 0,459 |
-| Random Forest | 0,452 |
-
-Le modèle retenu est la **régression logistique**, avec les paramètres suivants :
-
-- `C = 0.1`
-- `class_weight = "balanced"`
-
-### 6.2. Résultats sur l'ensemble de test
-
-| Métrique | Valeur |
-|---|---:|
-| Précision | 0,384 |
-| Rappel | 0,544 |
-| F1-score | 0,450 |
-| Exactitude (accuracy) | 0,691 |
-
-### 6.3. Matrice de confusion
-
-| | Prédit non malade | Prédit malade |
-|---|---:|---:|
-| Patient non malade | 192 | 69 |
-| Patient malade | 36 | 43 |
-
-Le modèle permet de détecter 43 patients malades sur 79.
-
-Cependant, 36 patients malades ne sont pas détectés et 69 patients non malades sont identifiés à tort comme malades.
-
-![Matrice de confusion finale](results/matrice_confusion_finale.png)
-
-### 6.4. Comparaison des modèles optimisés
-
-![Comparaison des modèles optimisés](results/comparaison_modeles_optimises.png)
-
-L'analyse détaillée des résultats se trouve dans le rapport du projet.
-
----
-
-## DataOps : pipeline, rejeu et automatisation
+## 6. DataOps : pipeline, rejeu et automatisation
 
 ### Le pipeline de données
 
-```
-Données brutes (MI.data) → Ingestion (ingest.py) → Validation (pandera, validate.py)
-→ Transformation (transform.py) → Enregistrement (Parquet)
-```
+1. **Ingestion** : lecture de `MI.data` et des noms de variables, valeurs manquantes identifiées.
+2. **Validation** (pandera) : types, plages plausibles, identifiants uniques, cible valide.
+   Si la validation échoue, le pipeline s'arrête sans rien enregistrer.
+3. **Transformation** : sélection des variables connues à l'admission (par leur nom, jamais par
+   leur position), suppression de l'identifiant et des variables mesurées après l'admission.
+4. **Enregistrement** : `data/processed/patients.parquet` (1 700 patients, 102 variables + ZSN).
 
-- Une seule commande : `uv run python -m cardiac_pipeline.pipeline`.
-- Idempotent : relancer le pipeline donne le même résultat, sans doublon.
-- Exécution journalisée (logs) ; si la validation échoue, le pipeline
-  s'arrête sans rien enregistrer.
-- Aucun paramètre en dur : chemins, variables et règles de validation
-  sont dans `config/` (`paths.toml`, `data.toml`, `validation.toml`,
-  `variables.toml`).
+Le pipeline se lance en **une seule commande**, il est **idempotent** (le relancer donne le même
+résultat) et son exécution est **journalisée**. Les valeurs manquantes sont conservées à cette
+étape : elles sont traitées plus tard, dans le pipeline scikit-learn, pour éviter les fuites.
 
 ### Le rejeu : des données qui arrivent chaque jour
 
-Le jeu de données est fixe (1 700 patients). Pour simuler l'arrivée de
-nouveaux patients, sans dupliquer ni inventer de données :
+Le jeu de données est fixe. Pour simuler l'arrivée de nouveaux patients, **sans dupliquer ni
+inventer de données** :
 
-- les 70 % premiers patients (par identifiant) forment l'historique (lot 0,
-  1 190 patients) : c'est sur eux que le modèle est entraîné ;
-- les 510 autres arrivent par lots de 50 (11 lots), un lot à chaque rejeu ;
-- l'avancement est enregistré dans `data/replay_state.json` (commité) ;
-- la table des patients arrivés est `data/processed/patients_arrives.parquet`,
-  avec les colonnes `lot` et `date_arrivee`.
+- les 70 % premiers patients (par identifiant) forment l'**historique** (lot 0, 1 190 patients),
+  sur lequel le modèle est entraîné ;
+- les 510 autres arrivent par **lots de 50** (11 lots), un lot à chaque rejeu ;
+- l'avancement est enregistré dans `data/replay_state.json` (commité).
 
-Paramètres dans `config/replay.toml`.
-
-```bash
-uv run python -m cardiac_pipeline.pipeline --replay   # faire arriver le lot suivant
-uv run python -m cardiac_pipeline.pipeline --reset    # revenir à l'historique seul
-```
+Dupliquer des patients aurait fait bouger les indicateurs, mais les mêmes patients auraient compté
+deux fois et le modèle aurait été évalué sur des patients déjà vus.
 
 ### Les workflows GitHub Actions
 
 | Workflow | Quand | Ce qu'il fait |
 |---|---|---|
 | `tests.yml` | à chaque push et pull request | `uv sync --locked`, ruff, pytest |
-| `refresh-data.yml` | chaque jour à 8 h 15 (UTC) et à la main | fait arriver le lot suivant et commite `replay_state.json` |
+| `refresh-data.yml` | chaque jour à 8 h 15 UTC, et à la main | rejeu du lot suivant, monitoring `--check`, commit de `replay_state.json` et `monitoring.json`, page Evidently en artefact |
 
-Pour le lancer à la main : onglet **Actions** → **Refresh data** →
-**Run workflow**.
+Lancement manuel : onglet **Actions** → **Refresh data** → **Run workflow**. GitHub peut retarder
+les workflows programmés : le déclenchement manuel permet de ne pas attendre.
 
 ---
 
-## Application
+## 7. MLOps : prétraitement, entraînement et modèle
+
+### Prétraitement (`features.py`)
+
+- entraînement uniquement sur l'**historique** (les patients du rejeu restent inconnus du modèle) ;
+- séparation train / test **stratifiée** (952 / 238 patients) ;
+- suppression des variables à plus de 90 % de valeurs manquantes ;
+- imputation, standardisation et encodage One-Hot dans un `ColumnTransformer`, **intégré au
+  pipeline du modèle** : il est réappris dans chaque pli de validation croisée (pas de fuite).
+
+### Entraînement suivi avec MLflow (`train.py`)
+
+9 modèles comparés : régression logistique, Random Forest et SVM, chacun en version standard,
+équilibrée (`class_weight`) et optimisée (`GridSearchCV`). Sélection par **validation croisée
+imbriquée** (5 plis externes, 5 internes) sur le **F1-score**, indépendamment du jeu de test.
+Chaque run enregistre paramètres, métriques, matrice de confusion et pipeline. Le meilleur
+modèle est enregistré dans le Model Registry (`cardiac_classifier`). Captures : `reports/mlflow.md`.
+
+### Modèle retenu (`models/`)
+
+**Random Forest optimisé**, exporté avec sa **Model Card** (`model_card.json` : version, variables,
+métriques, seuil, limites). L'application l'utilise sans démarrer MLflow.
+
+| Métrique | Validation croisée | Test (238 patients) |
+|---|---:|---:|
+| F1-score | 0,517 (± 0,060) | 0,514 |
+| Précision | 0,560 | 0,600 |
+| Rappel | 0,489 | 0,450 |
+| ROC AUC | 0,760 | 0,756 |
+
+**Limites :** jeu de données de taille limitée, classes déséquilibrées, faux négatifs (des patients
+malades non détectés), aucune validation clinique : **le modèle n'est pas destiné à un usage médical réel**.
+
+---
+
+## 8. Application
 
 ```bash
 uv run streamlit run app/streamlit_app.py
 ```
 
-L'application s'ouvre sur http://localhost:8501. Elle démarre depuis un
-clone neuf : les patients arrivés sont recalculés à partir de
-`data/replay_state.json`. Après chaque rafraîchissement automatique,
-faire `git pull` puis relancer l'application.
+L'application démarre depuis un clone neuf : les patients arrivés sont recalculés à partir de
+`data/replay_state.json`. Après un rafraîchissement automatique, faire `git pull` et relancer.
 
-- **Bandeau de fraîcheur** : date du dernier lot arrivé, en rouge s'il a
-  plus de 2 jours.
-- **Indicateurs** : nombre de patients, taux d'insuffisance cardiaque,
-  âge moyen, part d'hypertendus (une définition sous chaque chiffre),
-  et taux d'insuffisance cardiaque par lot.
-- **Prédiction** : prédiction pour un patient avec le modèle exporté
-  (`models/best_model.joblib`).
-- **Monitoring** : fraîcheur, valeurs manquantes du dernier lot et dérive.
+- **Bandeau de fraîcheur** : dernier lot arrivé, en rouge s'il a plus de 2 jours.
+- **Indicateurs** : nombre de patients, taux d'insuffisance cardiaque, âge moyen, part
+  d'hypertendus (une définition sous chaque chiffre), taux par lot.
+- **Prédiction** : formulaire pour un patient, import d'un fichier CSV (modèle de fichier et
+  résultats téléchargeables),
+  seuil de décision réglable.
+- **Monitoring** : fraîcheur, valeurs manquantes du dernier lot, dérive des variables, et
+  performance du modèle sur chaque nouveau lot comparée à la Model Card.
 
-Chaque onglet est dans son propre fichier (`app/tab_*.py`). Le thème est
-défini dans `.streamlit/config.toml`.
+Chaque onglet est dans son propre fichier (`app/tab_*.py`). Thème : `.streamlit/config.toml`.
 
 ---
 
-## Monitoring
+## 9. Monitoring
 
-Le monitoring compare le dernier lot arrivé à l'historique (lot 0).
-
-```bash
-uv run python -m cardiac_pipeline.monitoring           # écrit les rapports
-uv run python -m cardiac_pipeline.monitoring --check   # code de sortie 1 si un contrôle échoue
-```
+Le monitoring compare le **dernier lot arrivé** à l'**historique** (lot 0).
 
 | Contrôle | Seuil (`config/monitoring.toml`) | Bloque le workflow ? |
 |---|---|---|
 | Fraîcheur : âge du dernier lot | 2 jours | oui |
 | Complétude : valeurs manquantes du dernier lot | 30 % | oui |
-| Dérive (Evidently, distance de Wasserstein) sur 9 variables | 0,35 | non, signalée seulement |
+| Dérive (Evidently, distance de Wasserstein) sur 9 variables | 0,35 | non, signalée |
+| Performance du modèle sur les nouveaux lots | comparée à la Model Card | non, indicative |
 
-Le seuil de dérive est de 0,35 et non 0,1 (valeur par défaut d'Evidently) :
-en tirant 50 patients au hasard dans l'historique, le score dépasse 0,33
-moins de 5 fois sur 100. Avec 0,1, toutes les variables seraient
-signalées à cause de la petite taille des lots.
+**Pourquoi 0,35 et pas 0,1 (valeur par défaut d'Evidently) ?** En tirant 50 patients au hasard dans
+l'historique, le score dépasse 0,33 moins de 5 fois sur 100. Avec 0,1, toutes les variables
+seraient signalées à cause de la petite taille des lots.
 
-Rapports : `reports/monitoring.json` (commité) et `reports/monitoring.html`
-(page Evidently, ignorée par Git).
+Rapports : `reports/monitoring.json` (commité par le workflow) et `reports/monitoring.html`
+(page Evidently, en artefact du workflow, ignorée par Git).
 
 ### Que faire quand le run est rouge ?
 
-1. Ouvrir le run dans l'onglet **Actions** et lire le message
-   `CONTRÔLE ÉCHOUÉ`.
-2. **Données périmées** : vérifier que le workflow `refresh-data` a bien
-   tourné (ou qu'il reste des lots à faire arriver), puis le relancer à
-   la main.
-3. **Trop de valeurs manquantes** : ouvrir `reports/monitoring.html` pour
-   voir les colonnes concernées ; ne pas utiliser ce lot pour réentraîner
-   tant que la source n'est pas corrigée.
-4. **Dérive signalée** (run vert) : comparer le lot à l'historique dans
-   l'onglet Monitoring ; si la dérive dure, réentraîner le modèle.
+1. Ouvrir le run dans l'onglet **Actions** et lire le message `CONTRÔLE ÉCHOUÉ`.
+2. **Données périmées** : vérifier que le workflow `refresh-data` a tourné (ou qu'il reste des
+   lots à faire arriver), puis le relancer à la main.
+3. **Trop de valeurs manquantes** : ouvrir la page Evidently (artefact) pour voir les colonnes
+   concernées ; ne pas utiliser ce lot pour réentraîner tant que la source n'est pas corrigée.
+4. **Dérive signalée ou performance en baisse** (run vert) : comparer le lot à l'historique dans
+   l'onglet Monitoring ; si cela dure sur plusieurs lots, réentraîner le modèle.
 
 ---
 
-## 7. Source des données et licence
+## 10. Tests
 
-**Jeu de données :** Myocardial Infarction Complications
+Près de 100 tests automatiques (`uv run pytest`), lancés à chaque push :
 
-**Source :** UCI Machine Learning Repository
+| Fichier | Ce qui est vérifié |
+|---|---|
+| `test_config.py` | présence et cohérence des paramètres de configuration |
+| `test_validate.py` | règles de validation pilotées par la configuration |
+| `test_ingest_transform.py`, `test_pipeline.py`, `test_cli.py` | pipeline, idempotence, ligne de commande |
+| `test_replay.py` | un lot n'arrive qu'une fois, rien ne se passe quand tout est arrivé |
+| `test_kpis.py` | valeurs des indicateurs sur des tableaux inventés |
+| `test_features.py`, `test_train.py` | stratification, absence de fuite de données, 9 modèles |
+| `test_monitoring.py`, `test_performance.py` | contrôles, alerte simulée (code de sortie 1) |
+| `test_app.py` | l'application démarre avec ses 3 onglets |
 
-**Lien :** [Accéder au jeu de données](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications)
-
-**Licence des données :** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+Les tests n'écrivent jamais dans `data/` : ils utilisent des tableaux inventés et des dossiers
+temporaires.
 
 ---
 
-## Exécution du pipeline de données
+## 11. Organisation du travail
 
-Pour construire automatiquement la table principale, exécuter
-la commande suivante depuis la racine du projet :
+- **Milestones** (dans l'ordre demandé : construction, dépendances et environnements,
+  automatisation) : M1 Architecture et configuration · M2 DataOps · M3 Dépendances et
+  environnements · M4 Automatisation · M5 MLOps · M6 Application · M7 Monitoring · M8 Finalisation.
+- Une **issue détaillée** par tâche (but, ce qu'on fait, comment on vérifie), avec une assignee.
+- Une **branche** et une **pull request** par issue (`Closes #N`) ; chaque PR est relue et
+  fusionnée par l'autre membre.
+- La **version** monte dans `pyproject.toml` à la fin des milestones, avec un **tag Git**
+  (`v0.2.0`, `v0.7.0`, `v1.0.0`).
 
-```bash
-uv run python -m cardiac_pipeline.pipeline
-```
-
-Le pipeline réalise les opérations suivantes :
-
-1. Chargement des données brutes et des noms des variables.
-2. Identification des valeurs manquantes.
-3. Sélection des variables disponibles à l'admission.
-4. Suppression de l'identifiant et des variables exclues.
-5. Conservation de la variable cible ZSN.
-6. Enregistrement de la table principale au format Parquet.
-
-### Table principale générée
-
-- Fichier : `data/processed/patients.parquet`
-- Nombre de patients : 1 700
-- Nombre de variables explicatives : 102
-- Variable cible : ZSN
-- Nombre total de colonnes : 103
-
-Les valeurs manquantes sont conservées à cette étape afin
-d'éviter les fuites de données lors du prétraitement.
 ---
 
-## Configuration du projet
+## 12. Notebooks d'exploration
 
-Les paramètres du projet sont externalisés dans le dossier
-`config/`, indépendamment du code métier.
+Les notebooks (`notebooks/`, à lancer dans l'ordre 00 à 04) gardent la démarche d'exploration :
+noms des variables, audit des données (valeurs manquantes, doublons, corrélations, ACP),
+préparation, modélisation et évaluation détaillée (seuil de décision, importance des variables,
+patients non détectés). Ils réutilisent les fonctions du package et la configuration, au lieu de
+recopier le code. Le notebook `00_noms_variables.ipynb` a besoin d'Internet (`ucimlrepo`).
 
-Le fichier `config/paths.toml` centralise les chemins des
-données sources et des fichiers générés.
+---
 
-Le module `src/cardiac_pipeline/config.py` charge les fichiers
-TOML sous forme de dictionnaires Python et résout les chemins
-relativement à la racine du projet.
+## 13. Source des données et licence
 
-Le fichier config/data.toml centralise les paramètres de lecture des données brutes 
+**Jeu de données :** Myocardial Infarction Complications — UCI Machine Learning Repository
+([lien](https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications)) —
+licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Le module ingest.py utilise ces paramètres sous forme de dictionnaire, chargé par la fonction load_config().
-
-Cette externalisation permet de modifier les paramètres d'ingestion sans intervenir directement dans le code Python.
-
-Des tests automatisés vérifient la présence, les types et la conformité des paramètres de configuration.
-
-### Tests de configuration
-
-```bash
-uv run pytest tests/test_config.py -v
-```
-
-Les six tests vérifient le chargement de la configuration,
-les clés obligatoires, la résolution des chemins,
-l'existence des fichiers sources et la gestion des fichiers
-de configuration inexistants.
-
-## Configuration de la sélection des variables
-Le module transform.py sélectionne désormais les variables par leur nom plutôt que par leur position dans les données sources.
-
-Cette approche permet de garantir une sélection indépendante de l'ordre des colonnes et de limiter les risques de fuite de données.
-
-Les tests automatisés vérifient :
-
-La présence des paramètres obligatoires.
-
-Le nombre de variables dans chaque catégorie.
-
-L'absence de doublons et de variables exclues parmi les variables explicatives.
-
-L'indépendance vis-à-vis de l'ordre des colonnes sources.
-
-L'équivalence avec la méthode de sélection initiale.
-
-## Configuration des contraintes de validation
-Le module validate.py charge ces contraintes sous forme de dictionnaire et réutilise les paramètres de sélection définis dans config/data.toml, afin d'éviter la duplication des règles métier.
-
-Les tests automatisés vérifient la conformité des paramètres, le rejet des valeurs invalides, l'unicité des identifiants et l'acceptation des données conformes.
-
-Les contraintes de validation initiales sont conservées.
-## Configuration des dictionnaires métier
-Le fichier config/variables.toml centralise les catégories et les groupes de variables médicales.
-
-La classification s'appuie sur les métadonnées du jeu de données UCI Myocardial Infarction Complications et sur les choix de prétraitement du projet.
-
-
-### Préparation des données pour la modélisation
-
-Le module features.py centralise la préparation des données.
-
-- load_historical_table() sélectionne les patients historiques
-  à partir du mécanisme de rejeu.
-- split_data() réalise une séparation train/test stratifiée.
-- select_columns() sélectionne les variables suffisamment renseignées.
-- build_preprocessor() construit le prétraitement scikit-learn.
-
-Les paramètres sont définis dans config/model.toml et les types
-des variables dans config/variables.toml.
-
-La sélection des variables, l'imputation, la standardisation
-et l'encodage sont appris uniquement sur les données
-d'entraînement, y compris pendant la validation croisée.
-
-Les patients réservés au rejeu sont exclus de l'entraînement
-et de l'évaluation initiale.
-
-### Interface en ligne de commande (CLI)
-
-Le pipeline utilise argparse pour gérer les options d'exécution.
-
-Construction et validation de la table principale :
-
-```bash
-uv run python -m cardiac_pipeline.pipeline
-```
-
-Construction de la table principale et arrivée du prochain lot :
-
-```bash
-uv run python -m cardiac_pipeline.pipeline --replay
-```
-
-Réinitialisation du rejeu à l'historique initial :
-
-```bash
-uv run python -m cardiac_pipeline.pipeline --reset
-```
-
-Affichage des options disponibles :
-
-```bash
-uv run python -m cardiac_pipeline.pipeline --help
-```
-
-Les options --replay et --reset sont mutuellement exclusives.
-Le paramétrage du rejeu est défini dans config/replay.toml.
-Les tests utilisent des fichiers temporaires afin de préserver
-l'état réel du rejeu.
-
-
-### Réutilisation des modules dans les notebooks
-
-Les cinq notebooks réutilisent les modules Python
-et les fichiers de configuration du projet.
-
-- `ingest.py` : chargement des données brutes.
-- `transform.py` : sélection des variables explicatives.
-- `validate.py` : validation des données.
-- `kpis.py` : calcul des indicateurs.
-- `config.py` : résolution des chemins du projet.
-- `variables.toml` : types et groupes métier des variables.
-
-Les notebooks conservent leur rôle d'exploration,
-de visualisation et de présentation des expérimentations.
-
-La préparation et la modélisation historiques seront
-progressivement externalisées dans les modules MLOps.
-
-Les paramètres de production seront configurés
-indépendamment des notebooks.
-
-## Entraînement des modèles et suivi avec MLflow
-
-Le module `train.py` permet d'entraîner et de comparer les modèles
-de classification à partir des données historiques.
-
-L'entraînement utilise le module `features.py` et les paramètres
-définis dans `config/model.toml`.
-
-### Lancer l'entraînement
-
-```bash
-uv run python -m cardiac_pipeline.train
-```
-
-Neuf variantes sont comparées : régression logistique, Random Forest
-et SVM, avec et sans équilibrage, puis avec optimisation des
-hyperparamètres.
-
-La sélection du meilleur modèle repose sur le F1-score moyen
-en validation croisée, indépendamment du jeu de test.
-
-### Consulter les résultats
-
-```bash
-uv run mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
-```
-
-L'interface MLflow est accessible sur http://127.0.0.1:5000.
-
-L'expérience `Myocarde_PD` contient les hyperparamètres, les métriques,
-les matrices de confusion et les pipelines entraînés.
-
-Le meilleur modèle est enregistré dans le Model Registry sous
-le nom `cardiac_classifier`.
-
-La base MLflow et les artefacts sont stockés localement.
-
-### Export du modèle
-
-```bash
-uv run python -m cardiac_pipeline.export_models --version 1
-```
-
-Le modèle et sa Model Card sont enregistrés dans le dossier `models/`.
-
-- `best_model.joblib` : pipeline complet utilisé par l'application.
-- `model_card.json` : version, métriques, hyperparamètres et limites.
-
-L'application peut utiliser le modèle exporté sans démarrer MLflow.
-
-
+*Projet universitaire réalisé dans le cadre du Master 2 Sciences et ingénierie des données à
+Aix-Marseille Université — 2026-2027.*
