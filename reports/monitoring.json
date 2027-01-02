@@ -1,0 +1,63 @@
+{
+  "generated_on": "2027-01-02",
+  "patients_arrived": 1240,
+  "reference_patients": 1190,
+  "freshness": {
+    "last_batch": 1,
+    "last_date": "2027-01-02",
+    "age_days": 0,
+    "ok": true
+  },
+  "completeness": {
+    "patients": 50,
+    "missing_share": 0.0822,
+    "ok": true
+  },
+  "drift": {
+    "AGE": {
+      "score": 0.102,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "S_AD_ORIT": {
+      "score": 0.2573,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "D_AD_ORIT": {
+      "score": 0.3277,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "K_BLOOD": {
+      "score": 0.2105,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "NA_BLOOD": {
+      "score": 0.3322,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "ALT_BLOOD": {
+      "score": 0.1498,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "AST_BLOOD": {
+      "score": 0.1317,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "L_BLOOD": {
+      "score": 0.1678,
+      "threshold": 0.35,
+      "drifted": false
+    },
+    "ROE": {
+      "score": 0.1674,
+      "threshold": 0.35,
+      "drifted": false
+    }
+  }
+}
