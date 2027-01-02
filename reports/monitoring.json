@@ -1,61 +1,61 @@
 {
   "generated_on": "2027-01-02",
-  "patients_arrived": 1240,
+  "patients_arrived": 1290,
   "reference_patients": 1190,
   "freshness": {
-    "last_batch": 1,
+    "last_batch": 2,
     "last_date": "2027-01-02",
     "age_days": 0,
     "ok": true
   },
   "completeness": {
     "patients": 50,
-    "missing_share": 0.0822,
+    "missing_share": 0.0778,
     "ok": true
   },
   "drift": {
     "AGE": {
-      "score": 0.102,
+      "score": 0.5303,
       "threshold": 0.35,
-      "drifted": false
+      "drifted": true
     },
     "S_AD_ORIT": {
-      "score": 0.2573,
+      "score": 0.1856,
       "threshold": 0.35,
       "drifted": false
     },
     "D_AD_ORIT": {
-      "score": 0.3277,
+      "score": 0.2119,
       "threshold": 0.35,
       "drifted": false
     },
     "K_BLOOD": {
-      "score": 0.2105,
+      "score": 0.3518,
       "threshold": 0.35,
-      "drifted": false
+      "drifted": true
     },
     "NA_BLOOD": {
-      "score": 0.3322,
+      "score": 0.3657,
       "threshold": 0.35,
-      "drifted": false
+      "drifted": true
     },
     "ALT_BLOOD": {
-      "score": 0.1498,
+      "score": 0.2753,
       "threshold": 0.35,
       "drifted": false
     },
     "AST_BLOOD": {
-      "score": 0.1317,
+      "score": 0.2033,
       "threshold": 0.35,
       "drifted": false
     },
     "L_BLOOD": {
-      "score": 0.1678,
+      "score": 0.2059,
       "threshold": 0.35,
       "drifted": false
     },
     "ROE": {
-      "score": 0.1674,
+      "score": 0.2098,
       "threshold": 0.35,
       "drifted": false
     }
