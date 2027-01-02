@@ -1,6 +1,6 @@
 [project]
 name = "cardiac-pipeline"
-version = "0.2.0"
+version = "0.7.0"
 description = "Pipeline de données pour la prédiction de l'insuffisance cardiaque chronique après un infarctus du myocarde"
 readme = "README.md"
 authors = [
